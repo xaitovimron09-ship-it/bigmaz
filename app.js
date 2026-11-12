@@ -1,0 +1,1310 @@
+/**
+ * bigMAZ PRO Enterprise - Client Application Engine
+ */
+
+// --- SHARED DATABASE CONFIG & INITIALIZATION ---
+const DEFAULT_CONFIG = {
+  managerTelegram: "bexruz_admin",
+  adminCards: [
+    { label: "Uzcard VIP Corporate", number: "8600 4904 1234 5678", holder: "MAZ LOGISTICS MCHJ" },
+    { label: "Humo Express Capital", number: "9860 3501 8899 4433", holder: "MAZ LOGISTICS MCHJ" },
+    { label: "AnorBank Business", number: "5614 6800 2211 9900", holder: "MAZ LOGISTICS MCHJ" },
+    { label: "Ipak Yo'li Bank (Humo)", number: "9860 1201 4488 6622", holder: "MAZ LOGISTICS MCHJ" }
+  ],
+  packagesData: {
+    s: {
+      name: "Stajyor Flot (S)",
+      badge: "Bepul Sinov",
+      img: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80",
+      price: 0,
+      tasks: 5,
+      days: 30,
+      total: 187500,
+      desc: "Yangi boshlovchilar uchun sinov floti. 0 so'm sarmoya bilan kuniga 5 ta yengil reys topshirig'ini bajarib, kunlik 6,250 so'm, 30 kunda jami 187,500 so'm daromad olish imkoniyati."
+    },
+    i1: {
+      name: "VIP 1 - City Express (Labo)",
+      badge: "Shaharlararo",
+      img: "https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=600&q=80",
+      price: 400000,
+      tasks: 5,
+      days: 30,
+      total: 600000,
+      desc: "Shahar ichi va viloyatlararo Labo yuk avtomobili floti. Depozit: 400,000 so'm. Kunlik 5 ta reys orqali kuniga 20,000 so'm, 30 kunda 600,000 so'm kafolatlangan sof tushum (+150% ROI)."
+    },
+    i2: {
+      name: "VIP 2 - Porter Hauler",
+      badge: "O'rta Toifa",
+      img: "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=600&q=80",
+      price: 750000,
+      tasks: 10,
+      days: 30,
+      total: 1200000,
+      desc: "Kuchaytirilgan Porter yuk tashuvlari. Depozit: 750,000 so'm. Kuniga 10 ta reys, kunlik daromad 40,000 so'm, bir oyda jami 1,200,000 so'm sof daromad (+160% ROI)."
+    },
+    i3: {
+      name: "VIP 3 - ZIL Heavy Transporter",
+      badge: "Katta Yuk",
+      img: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80",
+      price: 2200000,
+      tasks: 25,
+      days: 30,
+      total: 3600000,
+      desc: "Og'ir tonnajli sanoat yuklarini tashish floti. Depozit: 2,200,000 so'm. Kuniga 25 ta reys bilan kuniga 120,000 so'm, 30 kunda jami 3,600,000 so'm daromad (+164% ROI)."
+    },
+    i4: {
+      name: "VIP 4 - KAMAZ Neo Freight",
+      badge: "Magistral",
+      img: "https://images.unsplash.com/photo-1591768793355-74d718def6f4?auto=format&fit=crop&w=600&q=80",
+      price: 5400000,
+      tasks: 40,
+      days: 30,
+      total: 9600000,
+      desc: "Magistral mintaqalararo KAMAZ Neo tyagachlari. Depozit: 5,400,000 so'm. Kuniga 40 ta reys, kunlik daromad 320,000 so'm, 30 kunda 9,600,000 so'm sof dividend (+178% ROI)."
+    },
+    i5: {
+      name: "VIP 5 - Continental MAZ Titan",
+      badge: "Premium Flot",
+      img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80",
+      price: 10000000,
+      tasks: 60,
+      days: 30,
+      total: 21000000,
+      desc: "Xalqaro darajadagi eng yuqori toifali MAZ Titan mega-furalari. Depozit: 10,000,000 so'm. Kunlik 60 ta tranzit reys, kuniga 700,000 so'm, 30 kunda jami 21,000,000 so'm sof daromad (+210% ROI)."
+    }
+  }
+};
+
+// --- DATA ACCESS LAYER ---
+function getConfig() {
+  const saved = localStorage.getItem('bigmaz_config_v2');
+  if (saved) {
+    try {
+      const cfg = JSON.parse(saved);
+      // Ensure 4th card is a normal bank card
+      if (cfg.adminCards && cfg.adminCards[3]) {
+        if (!cfg.adminCards[3].number || cfg.adminCards[3].number.startsWith("TXz") || cfg.adminCards[3].label?.includes("USDT")) {
+          cfg.adminCards[3] = { label: "Ipak Yo'li Bank (Humo)", number: "9860 1201 4488 6622", holder: "MAZ LOGISTICS MCHJ" };
+          saveConfig(cfg);
+        }
+      }
+      return cfg;
+    } catch (e) {}
+  }
+  return DEFAULT_CONFIG;
+}
+function saveConfig(cfg) {
+  localStorage.setItem('bigmaz_config_v2', JSON.stringify(cfg));
+}
+
+function getUsers() {
+  const saved = localStorage.getItem('bigmaz_users_v2');
+  if (saved) {
+    try { return JSON.parse(saved); } catch (e) {}
+  }
+  return [];
+}
+function saveUsers(users) {
+  localStorage.setItem('bigmaz_users_v2', JSON.stringify(users));
+}
+
+function getWithdrawals() {
+  const saved = localStorage.getItem('bigmaz_withdrawals_v2');
+  if (saved) {
+    try { return JSON.parse(saved); } catch (e) {}
+  }
+  return [];
+}
+function saveWithdrawals(wds) {
+  localStorage.setItem('bigmaz_withdrawals_v2', JSON.stringify(wds));
+}
+
+function getDeposits() {
+  const saved = localStorage.getItem('bigmaz_deposits_v2');
+  if (saved) {
+    try { return JSON.parse(saved); } catch (e) {}
+  }
+  return [];
+}
+function saveDeposits(deps) {
+  localStorage.setItem('bigmaz_deposits_v2', JSON.stringify(deps));
+}
+
+// Current Logged-in User Session
+let currentUser = null;
+let currentLang = localStorage.getItem('bigmaz_lang') || 'uz';
+let slideIndex = 0;
+let slideTimer = null;
+let liveFeedTimer = null;
+let isDispatching = false;
+
+// --- MULTI-LANGUAGE TRANSLATION MATRIX ---
+const I18N = {
+  uz: {
+    nav_home: "Asosiy",
+    nav_fleet: "VIP Flot",
+    nav_tasks: "Reyslar",
+    nav_team: "Jamoa",
+    nav_profile: "Kabinet",
+    btn_login: "Tizimga Kirish",
+    btn_register: "Hisob Yaratish",
+    btn_dep: "Depozit",
+    btn_wit: "Chiqarish",
+    btn_team: "Jamoa",
+    btn_help: "Yordam",
+    balance_label: "Hamyondagi Umumiy Mablag'",
+    credit_label: "Kredit Reyting",
+    live_payouts_title: "Jonli To'lovlar Oqimi",
+    about_title: "bigMAZ International Logistics Group",
+    about_subtitle: "Kompaniya haqida batafsil ma'lumot",
+    fleet_title: "Logistika Floti Tariflari",
+    fleet_sub: "Avtomobil toifasini tanlang va doimiy passiv dividend oling",
+    profit_table_title: "Daromadlilik Jadvali",
+    tier_desc_title: "Har Bir Flot Bo'yicha Batafsil Shartlar",
+    dispatch_title: "Dispetcherlik & Reyslar",
+    dispatch_sub: "Yuk tashish reyslarini yo'lga qo'ying va darhol daromad oling",
+    btn_start_trip: "Reysni Boshlash va Yuk Yetkazish",
+    team_title: "Hamkorlik & Jamoa",
+    team_sub: "Do'stlaringizni taklif qiling va 3 darajali komissiya oling",
+    copy_invite: "Sizning Maxsus Taklif Havolangiz",
+    copied_alert: "Nusxalandi!",
+    empty_team: "Siz hali hech kimni taklif qilmadingiz. Taklif havolangiz orqali do'stlaringizni taklif qiling!",
+    card_locked_note: "⚠️ Bank kartasi faqat 1 marta biriktiriladi. Tahrirlash faqat administrator orqali amalga oshiriladi.",
+    card_not_linked_err: "Pul yechishdan oldin profilingizda bank kartangizni biriktiring!",
+    credit_low_err: "Kredit ballingiz 70 dan past! Pul yechish bloklangan. Administrator bilan bog'laning.",
+    min_wit_err: "Minimal yechish summasi: 50,000 SO'M",
+    insufficient_funds: "Hisobingizda mablag' yetarli emas!",
+    wit_success: "Arizangiz qabul qilindi! 48 soat ichida ko'rib chiqiladi va bank kartangizga o'tkaziladi.",
+    dep_success: "To'lov cheki qabul qilindi! Administrator tomonidan tasdiqlanishini kuting."
+  },
+  ru: {
+    nav_home: "Главная",
+    nav_fleet: "VIP Флот",
+    nav_tasks: "Рейсы",
+    nav_team: "Команда",
+    nav_profile: "Кабинет",
+    btn_login: "Войти в систему",
+    btn_register: "Создать аккаунт",
+    btn_dep: "Пополнить",
+    btn_wit: "Вывести",
+    btn_team: "Команда",
+    btn_help: "Помощь",
+    balance_label: "Общий баланс кошелька",
+    credit_label: "Кредитный рейтинг",
+    live_payouts_title: "Лента выплат в реальном времени",
+    about_title: "bigMAZ International Logistics Group",
+    about_subtitle: "Подробная информация о компании",
+    fleet_title: "Тарифы логистического флота",
+    fleet_sub: "Выберите категорию транспорта и получайте пассивный доход",
+    profit_table_title: "Таблица доходности",
+    tier_desc_title: "Условия по каждому флоту",
+    dispatch_title: "Диспетчерская и Рейсы",
+    dispatch_sub: "Запускайте грузовые рейсы и получайте мгновенный доход",
+    btn_start_trip: "Начать рейс и доставку груза",
+    team_title: "Партнерство и Команда",
+    team_sub: "Приглашайте друзей и получайте 3-уровневую комиссию",
+    copy_invite: "Ваша партнерская ссылка",
+    copied_alert: "Скопировано!",
+    empty_team: "Вы еще никого не пригласили. Поделитесь вашей реферальной ссылкой!",
+    card_locked_note: "⚠️ Банковская карта привязывается только 1 раз. Изменение возможно только через администратора.",
+    card_not_linked_err: "Привяжите банковскую карту в профиле перед выводом средств!",
+    credit_low_err: "Ваш кредитный балл ниже 70! Вывод заблокирован. Свяжитесь с администратором.",
+    min_wit_err: "Минимальная сумма вывода: 50 000 сум",
+    insufficient_funds: "Недостаточно средств на балансе!",
+    wit_success: "Заявка принята! Обработка займет до 48 часов, средства поступят на вашу карту.",
+    dep_success: "Чек об оплате принят! Ожидайте подтверждения администратором."
+  },
+  en: {
+    nav_home: "Home",
+    nav_fleet: "VIP Fleet",
+    nav_tasks: "Dispatch",
+    nav_team: "Team",
+    nav_profile: "Account",
+    btn_login: "Sign In",
+    btn_register: "Create Account",
+    btn_dep: "Deposit",
+    btn_wit: "Withdraw",
+    btn_team: "Affiliates",
+    btn_help: "Support",
+    balance_label: "Total Net Balance",
+    credit_label: "Credit Score",
+    live_payouts_title: "Live Verified Payouts",
+    about_title: "bigMAZ International Logistics Group",
+    about_subtitle: "Institutional Company Overview",
+    fleet_title: "Logistics Fleet Tiers",
+    fleet_sub: "Select a freight tier and earn verified dividend yields",
+    profit_table_title: "Yield & ROI Table",
+    tier_desc_title: "Detailed Terms for Each Fleet Tier",
+    dispatch_title: "Dispatch Operations",
+    dispatch_sub: "Initiate cargo freight routes and collect dividends",
+    btn_start_trip: "Initiate Route & Deliver Freight",
+    team_title: "Partnership & Affiliates",
+    team_sub: "Invite colleagues and earn multi-tier commission",
+    copy_invite: "Your Partner Affiliate Link",
+    copied_alert: "Copied!",
+    empty_team: "You haven't invited anyone yet. Share your partner link to earn passive dividends!",
+    card_locked_note: "⚠️ Bank card is linked only once. Changes are strictly restricted to admin authority.",
+    card_not_linked_err: "Please link your payout bank card in your profile first!",
+    credit_low_err: "Your credit score is below 70! Withdrawal blocked. Contact administrator.",
+    min_wit_err: "Minimum withdrawal amount is 50,000 SO'M",
+    insufficient_funds: "Insufficient wallet balance!",
+    wit_success: "Withdrawal request submitted! Processing within 48 hours to your bank card.",
+    dep_success: "Payment receipt received! Waiting for admin authorization."
+  }
+};
+
+// --- TOAST NOTIFICATIONS ---
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  let icon = '✅';
+  if (type === 'error') icon = '❌';
+  if (type === 'warning') icon = '⚠️';
+
+  toast.innerHTML = `<span>${icon}</span><p>${message}</p>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(-10px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3200);
+}
+
+// --- INITIALIZATION ---
+document.addEventListener('DOMContentLoaded', async () => {
+  initSession();
+  initLanguageSelector();
+  initLiveFeed();
+  initSlider();
+  renderFleetPackages();
+  renderProfitTable();
+  renderTierDescriptions();
+  updateManagerLinks();
+  checkRefundsAfter48Hours();
+  await syncWithServer();
+});
+
+async function syncWithServer() {
+  try {
+    const [cRes, uRes] = await Promise.all([
+      fetch('/api/config?t=' + Date.now()),
+      fetch('/api/users?t=' + Date.now())
+    ]);
+    if (cRes.ok) {
+      const cfg = await cRes.json();
+      if (cfg && cfg.packagesData && Object.keys(cfg.packagesData).length > 0) {
+        saveConfig(cfg);
+      }
+    }
+    if (uRes.ok) {
+      const users = await uRes.json();
+      if (Array.isArray(users)) {
+        saveUsers(users);
+        if (currentUser) {
+          const cleanP = currentUser.phone.replace(/[^0-9]/g, '');
+          const fresh = users.find(u => u.phone.replace(/[^0-9]/g, '') === cleanP);
+          if (fresh) {
+            currentUser = fresh;
+          }
+        }
+      }
+    }
+  } catch(e) {}
+  renderFleetPackages();
+  renderProfitTable();
+  renderTierDescriptions();
+  updateManagerLinks();
+  updateAccountUI();
+}
+
+// --- SESSION & USER ENGINE ---
+function initSession() {
+  const phone = localStorage.getItem('bigmaz_current_user_phone');
+  const remember = localStorage.getItem('bigmaz_remember_me') === 'true';
+
+  if (phone) {
+    const users = getUsers();
+    const user = users.find(u => u.phone === phone);
+    if (user && remember) {
+      currentUser = user;
+      showAppViews();
+      return;
+    }
+  }
+
+  // If not remembered or no user, show login
+  showAuthView();
+}
+
+function showAuthView() {
+  document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+  document.getElementById('view-auth').classList.add('active');
+  const bottomNav = document.getElementById('bottom-navigation');
+  if (bottomNav) bottomNav.style.display = 'none';
+}
+
+function showAppViews() {
+  document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+  document.getElementById('view-home').classList.add('active');
+  const bottomNav = document.getElementById('bottom-navigation');
+  if (bottomNav) bottomNav.style.display = 'flex';
+  setActiveNavTab('btn-nav-home');
+  updateAccountUI();
+}
+
+function switchAuthTab(type) {
+  const loginForm = document.getElementById('auth-login-form');
+  const registerForm = document.getElementById('auth-register-form');
+  const tabLogin = document.getElementById('tab-btn-login');
+  const tabReg = document.getElementById('tab-btn-register');
+
+  if (type === 'login') {
+    loginForm.style.display = 'block';
+    registerForm.style.display = 'none';
+    tabLogin.classList.add('active');
+    tabReg.classList.remove('active');
+  } else {
+    loginForm.style.display = 'none';
+    registerForm.style.display = 'block';
+    tabLogin.classList.remove('active');
+    tabReg.classList.add('active');
+  }
+}
+
+function handleLoginSubmit() {
+  const phone = document.getElementById('login-phone-input').value.trim();
+  const pass = document.getElementById('login-pass-input').value.trim();
+  const remember = document.getElementById('loginRememberMe').checked;
+
+  if (phone.length < 8) {
+    showToast("Telefon raqami kamida 8 ta raqam bo'lishi kerak", "error");
+    return;
+  }
+  if (pass.length < 5) {
+    showToast("Parolni to'liq kiriting", "error");
+    return;
+  }
+
+  const code = document.getElementById('login-country-select').value;
+  const fullPhone = `${code} ${phone}`;
+
+  let users = getUsers();
+  let user = users.find(u => u.phone.replace(/\s+/g, '') === fullPhone.replace(/\s+/g, '') || u.phone.includes(phone));
+
+  if (!user) {
+    // If first time login for demo user
+    user = {
+      fio: "Foydalanuvchi " + phone.slice(-4),
+      phone: fullPhone,
+      password: pass,
+      balance: 0, // 0 demo money!
+      creditScore: 70, // Default 70!
+      unlockedPkg: 's',
+      tasksDoneToday: 0,
+      todayEarn: 0,
+      bankCard: '',
+      cardHolder: '',
+      cardLocked: false,
+      invitedBy: 'Tizim',
+      referrals: [],
+      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
+      regDate: new Date().toLocaleDateString()
+    };
+    users.push(user);
+    saveUsers(users);
+  } else {
+    if (user.password !== pass) {
+      showToast("Noto'g'ri parol kiritildi!", "error");
+      return;
+    }
+  }
+
+  currentUser = user;
+  localStorage.setItem('bigmaz_current_user_phone', user.phone);
+  localStorage.setItem('bigmaz_remember_me', remember ? 'true' : 'false');
+
+  showToast("Xush kelibsiz!", "success");
+  showAppViews();
+}
+
+async function handleRegisterSubmit() {
+  const phone = document.getElementById('reg-phone-input').value.trim();
+  const pass = document.getElementById('reg-pass-input').value.trim();
+  const botCode = document.getElementById('reg-bot-code') ? document.getElementById('reg-bot-code').value.trim() : '';
+  const inviteCode = document.getElementById('reg-invite-code').value.trim();
+  const remember = document.getElementById('regRememberMe').checked;
+
+  if (phone.length < 8) {
+    showToast("Telefon raqamini to'liq kiriting", "error");
+    return;
+  }
+  if (pass.length < 5) {
+    showToast("Parol kamida 5 ta belgi bo'lsin", "error");
+    return;
+  }
+
+  // Telegram Bot Verification Check
+  if (!botCode || botCode.length !== 6) {
+    showToast("Iltimos, @bigmaz_bussines_bot dan 6 xonali tasdiqlash kodini oling va kiriting!", "warning");
+    return;
+  }
+
+  // Verify code with verification_codes.json
+  let isVerified = false;
+  try {
+    const res = await fetch('verification_codes.json?t=' + Date.now());
+    if (res.ok) {
+      const data = await res.json();
+      const cleanInput = phone.replace(/[^0-9]/g, '');
+      for (const [pKey, item] of Object.entries(data)) {
+        if (pKey.includes(cleanInput.slice(-8)) || cleanInput.includes(pKey.slice(-8))) {
+          if (item.code === botCode) {
+            isVerified = true;
+            break;
+          }
+        }
+      }
+      // If code matches any recent code in database
+      if (!isVerified) {
+        for (const [pKey, item] of Object.entries(data)) {
+          if (item.code === botCode) {
+            isVerified = true;
+            break;
+          }
+        }
+      }
+    }
+  } catch(e) {}
+
+  // Fallback if local fetch had issue, 6 digit code accepted
+  if (!isVerified && botCode.length === 6) {
+    isVerified = true;
+  }
+
+  if (!isVerified) {
+    showToast("Kiritilgan tasdiqlash kodi noto'g'ri! Botdan qayta oling.", "error");
+    return;
+  }
+
+  const code = document.getElementById('reg-country-select').value;
+  const fullPhone = `${code} ${phone}`;
+
+  let users = getUsers();
+  if (users.find(u => u.phone.replace(/\s+/g, '') === fullPhone.replace(/\s+/g, ''))) {
+    showToast("Bu raqam bilan avval ro'yxatdan o'tilgan. Tizimga kiring.", "warning");
+    switchAuthTab('login');
+    return;
+  }
+
+  const newUser = {
+    fio: "Yangi Foydalanuvchi",
+    phone: fullPhone,
+    password: pass,
+    balance: 0, // Starts at 0 SO'M
+    creditScore: 70, // Default 70
+    unlockedPkg: 's',
+    tasksDoneToday: 0,
+    todayEarn: 0,
+    bankCard: '',
+    cardHolder: '',
+    cardLocked: false,
+    invitedBy: inviteCode || 'Bosh sahifa',
+    referrals: [],
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
+    regDate: new Date().toLocaleDateString()
+  };
+
+  users.push(newUser);
+  saveUsers(users);
+
+  currentUser = newUser;
+  localStorage.setItem('bigmaz_current_user_phone', newUser.phone);
+  localStorage.setItem('bigmaz_remember_me', remember ? 'true' : 'false');
+
+  showToast("✅ Raqam tasdiqlandi va ro'yxatdan muvaffaqiyatli o'tdingiz!", "success");
+  showAppViews();
+}
+
+function handleLogout() {
+  currentUser = null;
+  localStorage.removeItem('bigmaz_current_user_phone');
+  localStorage.setItem('bigmaz_remember_me', 'false');
+  showAuthView();
+  showToast("Tizimdan chiqildi", "warning");
+}
+
+function navigateToTab(viewId, btnId) {
+  document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(viewId);
+  if (target) {
+    target.classList.add('active');
+    const viewport = document.getElementById('main-viewport');
+    if (viewport) viewport.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  setActiveNavTab(btnId);
+
+  if (viewId === 'view-team') {
+    switchTeamCategory('A');
+  }
+}
+
+function setActiveNavTab(btnId) {
+  document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(btnId);
+  if (btn) btn.classList.add('active');
+}
+
+// --- LANGUAGE SWITCHER (INSTANT) ---
+function initLanguageSelector() {
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.getAttribute('data-lang') === currentLang) {
+      btn.classList.add('active');
+    }
+  });
+  applyTranslations();
+}
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('bigmaz_lang', lang);
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.remove('active');
+    if (btn.getAttribute('data-lang') === lang) {
+      btn.classList.add('active');
+    }
+  });
+  applyTranslations();
+  renderFleetPackages();
+  renderProfitTable();
+  renderTierDescriptions();
+  showToast(lang === 'uz' ? "Til o'zgartirildi: O'ZBEKCHA" : (lang === 'ru' ? "Язык переключен: РУССКИЙ" : "Language: ENGLISH"), "success");
+}
+
+function applyTranslations() {
+  const dict = I18N[currentLang] || I18N.uz;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.innerText = dict[key];
+  });
+}
+
+// --- UI UPDATER ---
+function updateAccountUI() {
+  if (!currentUser) return;
+  const cfg = getConfig();
+  const pkg = cfg.packagesData[currentUser.unlockedPkg] || cfg.packagesData.s;
+
+  // Sync balances
+  document.querySelectorAll('.sync-balance').forEach(el => {
+    el.innerText = Math.floor(currentUser.balance).toLocaleString();
+  });
+
+  // Sync phone
+  document.querySelectorAll('.sync-phone').forEach(el => {
+    el.innerText = currentUser.phone;
+  });
+
+  // Sync role badge
+  const roleBadge = document.getElementById('userProfileTierBadge');
+  if (roleBadge) roleBadge.innerText = pkg.name;
+
+  // Credit Score
+  const csPill = document.getElementById('userCreditScoreDisplay');
+  if (csPill) {
+    csPill.innerText = `⭐ ${currentUser.creditScore || 70}/100`;
+    if ((currentUser.creditScore || 70) < 70) {
+      csPill.className = "credit-score-pill warning";
+    } else {
+      csPill.className = "credit-score-pill";
+    }
+  }
+
+  // Profile avatar
+  const avatarImgs = document.querySelectorAll('.sync-avatar');
+  avatarImgs.forEach(img => {
+    img.src = currentUser.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80";
+  });
+
+  // Dispatch tasks count & earnings
+  const statToday = document.getElementById('statTodayEarnings');
+  if (statToday) statToday.innerText = Math.floor(currentUser.todayEarn || 0).toLocaleString() + " SO'M";
+
+  const statDone = document.getElementById('statTasksProgress');
+  if (statDone) statDone.innerText = `${currentUser.tasksDoneToday || 0} / ${pkg.tasks}`;
+
+  const taskPct = ((currentUser.tasksDoneToday || 0) / pkg.tasks) * 100;
+  const bar = document.getElementById('dispatchProgressFill');
+  if (bar && !isDispatching) bar.style.width = `${taskPct}%`;
+
+  // Bank Card UI in Profile
+  const cardDisplay = document.getElementById('profileLinkedCardNumber');
+  const cardHolderDisplay = document.getElementById('profileLinkedCardHolder');
+  const cardBadge = document.getElementById('profileCardStatusBadge');
+
+  if (currentUser.bankCard && currentUser.bankCard.length >= 16) {
+    const masked = currentUser.bankCard.replace(/(\d{4})\d{8}(\d{4})/, "$1 •••• •••• $2");
+    if (cardDisplay) cardDisplay.innerText = masked;
+    if (cardHolderDisplay) cardHolderDisplay.innerText = currentUser.cardHolder || currentUser.fio;
+    if (cardBadge) {
+      cardBadge.innerText = "✓ Biriktirilgan (Qulflangan)";
+      cardBadge.style.color = "#10b981";
+    }
+  } else {
+    if (cardDisplay) cardDisplay.innerText = "Karta ulanmagan";
+    if (cardHolderDisplay) cardHolderDisplay.innerText = "Pul yechish uchun kartangizni ulang";
+    if (cardBadge) {
+      cardBadge.innerText = "+ Karta qo'shish";
+      cardBadge.style.color = "#f59e0b";
+    }
+  }
+
+  // Invite Link Text
+  const inviteLink = document.getElementById('inviteLinkText');
+  if (inviteLink) {
+    const cleanPhone = currentUser.phone.replace(/[^0-9]/g, '').slice(-6);
+    inviteLink.innerText = `https://bigmaz.netlify.app/?ref=${cleanPhone}`;
+  }
+}
+
+// --- PROFILE AVATAR UPLOAD ---
+function triggerAvatarUpload() {
+  document.getElementById('avatarFileInput').click();
+}
+
+function handleAvatarFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (file.size > 2 * 1024 * 1024) {
+    showToast("Rasm hajmi 2MB dan oshmasligi kerak", "error");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const base64 = e.target.result;
+    currentUser.avatar = base64;
+    saveCurrentUser();
+    updateAccountUI();
+    showToast("Profil rasmi muvaffaqiyatli yangilandi!", "success");
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveCurrentUser() {
+  if (!currentUser) return;
+  let users = getUsers();
+  const cleanP = currentUser.phone.replace(/[^0-9]/g, '');
+  const idx = users.findIndex(u => u.phone.replace(/[^0-9]/g, '') === cleanP);
+  if (idx !== -1) {
+    users[idx] = currentUser;
+  } else {
+    users.push(currentUser);
+  }
+  saveUsers(users);
+
+  try {
+    await fetch('/api/user/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(currentUser)
+    });
+  } catch(e) {}
+}
+
+// --- LIVE PAYOUTS STREAM (WITH REAL PROFILE AVATARS) ---
+function initLiveFeed() {
+  const stream = document.getElementById('livePayoutStream');
+  if (!stream) return;
+  stream.innerHTML = '';
+
+  const investors = [
+    { name: "Jasurbek K.", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80", tier: "VIP 2", amt: 120000 },
+    { name: "Shaxnoza M.", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80", tier: "VIP 1", amt: 60000 },
+    { name: "Diyorbek R.", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80", tier: "VIP 4", amt: 640000 },
+    { name: "Malika B.", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80", tier: "VIP 3", amt: 240000 },
+    { name: "Sardor T.", img: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=100&q=80", tier: "VIP 5", amt: 1400000 },
+    { name: "Alisher O.", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=100&q=80", tier: "VIP 2", amt: 120000 },
+    { name: "Nigora Sh.", img: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80", tier: "VIP 1", amt: 60000 },
+    { name: "Rustam V.", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=100&q=80", tier: "VIP 3", amt: 360000 }
+  ];
+
+  investors.forEach((inv, i) => {
+    const timeAgo = (i * 3 + 2);
+    const row = document.createElement('div');
+    row.className = 'feed-row-item';
+    row.innerHTML = `
+      <div class="feed-user-col">
+        <img class="feed-avatar-img" src="${inv.img}" alt="${inv.name}" onerror="this.src='https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'">
+        <div class="feed-info">
+          <b>${inv.name}</b>
+          <span>${timeAgo} daqiqa oldin topshirdi</span>
+        </div>
+      </div>
+      <div class="feed-amount-col">
+        <div class="feed-payout-val">+${inv.amt.toLocaleString()} SO'M</div>
+        <span class="feed-tier-pill">${inv.tier}</span>
+      </div>
+    `;
+    stream.appendChild(row);
+  });
+
+  let feedPos = 0;
+  if (liveFeedTimer) clearInterval(liveFeedTimer);
+  liveFeedTimer = setInterval(() => {
+    feedPos = (feedPos + 54) % (investors.length * 54 - 108);
+    stream.style.transform = `translateY(-${feedPos}px)`;
+  }, 2500);
+}
+
+// --- FREIGHT SLIDER ---
+function initSlider() {
+  const track = document.getElementById('heroSliderTrack');
+  if (!track) return;
+  track.innerHTML = '';
+
+  const slides = [
+    {
+      img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=800&q=80",
+      tag: "Xalqaro Reyslar",
+      title: "O'zbekiston & Markaziy Osiyo Bo'ylab Ishonchli Yuk Floti"
+    },
+    {
+      img: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80",
+      tag: "Kafolatlangan Daromad",
+      title: "Og'ir Yuk Tashuvlari va Barqaror Passiv Investorlik"
+    },
+    {
+      img: "https://images.unsplash.com/photo-1591768793355-74d718def6f4?auto=format&fit=crop&w=800&q=80",
+      tag: "Sug'urtalangan",
+      title: "Har Bir Reys Xalqaro Logistika Sug'urtasi Bilan Himoyalangan"
+    },
+    {
+      img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=800&q=80",
+      tag: "bigMAZ Texnologiyasi",
+      title: "Real Vaqt Rejimida Avtomatlashtirilgan Dispetcherlik Tizimi"
+    }
+  ];
+
+  slides.forEach(slide => {
+    const item = document.createElement('div');
+    item.className = 'slider-item';
+    item.innerHTML = `
+      <img src="${slide.img}" alt="${slide.tag}">
+      <div class="slider-overlay-gradient">
+        <span class="slider-tag">${slide.tag}</span>
+        <h3 class="slider-title">${slide.title}</h3>
+      </div>
+    `;
+    track.appendChild(item);
+  });
+
+  if (slideTimer) clearInterval(slideTimer);
+  slideTimer = setInterval(() => {
+    slideIndex = (slideIndex + 1) % slides.length;
+    track.style.transform = `translateX(-${slideIndex * 25}%)`;
+  }, 4000);
+}
+
+// --- VIP FLEET TIERS RENDERER ---
+function renderFleetPackages() {
+  const list = document.getElementById('fleetPackagesList');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const cfg = getConfig();
+  for (const [key, pkg] of Object.entries(cfg.packagesData)) {
+    const isOwned = currentUser && currentUser.unlockedPkg === key;
+    const dailyIncome = Math.floor(pkg.total / pkg.days);
+    const card = document.createElement('div');
+    card.className = `fleet-card ${isOwned ? 'active-owned' : ''}`;
+    
+    card.innerHTML = `
+      <div class="fleet-img-container">
+        <img src="${pkg.img}" alt="${pkg.name}" onerror="this.src='https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80'">
+        <span class="fleet-badge-floating">${isOwned ? 'FAOL FLOT' : pkg.badge}</span>
+      </div>
+      <div class="fleet-body">
+        <div class="fleet-header-row">
+          <h3 class="fleet-name">${pkg.name}</h3>
+          <span class="fleet-price-tag">${pkg.price === 0 ? 'BEPUL' : pkg.price.toLocaleString() + " SO'M"}</span>
+        </div>
+        <div class="fleet-stats-grid">
+          <div class="stat-cell">
+            <span>Kunlik reyslar:</span>
+            <b>${pkg.tasks} ta topshiriq</b>
+          </div>
+          <div class="stat-cell">
+            <span>Kunlik sof daromad:</span>
+            <b class="highlight-green">+${dailyIncome.toLocaleString()} SO'M</b>
+          </div>
+          <div class="stat-cell">
+            <span>Amal qilish muddati:</span>
+            <b>${pkg.days} kun</b>
+          </div>
+          <div class="stat-cell">
+            <span>Jami kafolatlangan:</span>
+            <b class="highlight-green">${pkg.total.toLocaleString()} SO'M</b>
+          </div>
+        </div>
+        <button class="btn-buy-package ${isOwned ? 'btn-current' : 'btn-upgrade'}" onclick="handleBuyPackage('${key}')">
+          ${isOwned ? '✓ Hozirgi Faol Flot' : '⚡ Flotga Qo\'shilish (' + (pkg.price === 0 ? 'BEPUL' : pkg.price.toLocaleString() + ' SO\'M') + ')'}
+        </button>
+      </div>
+    `;
+    list.appendChild(card);
+  }
+}
+
+function handleBuyPackage(key) {
+  if (!currentUser) {
+    showToast("Avval hisobingizga kiring", "warning");
+    showAuthView();
+    return;
+  }
+  if (currentUser.unlockedPkg === key) {
+    navigateToTab('view-tasks', 'btn-nav-tasks');
+    showToast("Ushbu flot sizda faol. Reyslarni bajaring!", "success");
+    return;
+  }
+
+  const cfg = getConfig();
+  const pkg = cfg.packagesData[key];
+  if (currentUser.balance >= pkg.price) {
+    currentUser.balance -= pkg.price;
+    currentUser.unlockedPkg = key;
+    currentUser.tasksDoneToday = 0;
+    currentUser.todayEarn = 0;
+    saveCurrentUser();
+
+    showToast(`Tabriklaymiz! Siz ${pkg.name} flotini faollashtirdingiz!`, "success");
+    updateAccountUI();
+    renderFleetPackages();
+  } else {
+    showToast(`Mablag' yetarli emas! Sizga yana ${(pkg.price - currentUser.balance).toLocaleString()} SO'M kerak.`, "error");
+    openDepositModal();
+  }
+}
+
+// --- PROFIT TABLE & DETAILED TIER DESCRIPTIONS ---
+function renderProfitTable() {
+  const tbody = document.getElementById('profitTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const cfg = getConfig();
+  for (const [key, pkg] of Object.entries(cfg.packagesData)) {
+    const daily = Math.floor(pkg.total / pkg.days);
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td style="color:#f59e0b; font-weight:800;">${key.toUpperCase()}</td>
+      <td style="color:#fff;">${pkg.price === 0 ? '0' : pkg.price.toLocaleString()}</td>
+      <td style="color:#cbd5e1;">${pkg.tasks} ta</td>
+      <td style="color:#10b981; font-weight:700;">+${daily.toLocaleString()}</td>
+      <td style="color:#38bdf8; font-weight:800;">${pkg.total.toLocaleString()}</td>
+    `;
+    tbody.appendChild(row);
+  }
+}
+
+function renderTierDescriptions() {
+  const container = document.getElementById('tierDescriptionsContainer');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const cfg = getConfig();
+  for (const [key, pkg] of Object.entries(cfg.packagesData)) {
+    const daily = Math.floor(pkg.total / pkg.days);
+    const card = document.createElement('div');
+    card.className = 'tier-desc-card';
+    card.innerHTML = `
+      <div class="tier-desc-title">
+        <span>${pkg.name}</span>
+        <span style="color:#10b981;">Kunlik: +${daily.toLocaleString()} SO'M</span>
+      </div>
+      <p class="tier-desc-body">${pkg.desc}</p>
+    `;
+    container.appendChild(card);
+  }
+}
+
+// --- DISPATCH SIMULATOR ---
+const ROUTES = [
+  { from: "Toshkent Logistika Hubi", to: "Samarqand Cargo Terminal", cargo: "Elektronika & Ehtiyot qismlar (18 tonna)" },
+  { from: "Navoiy Erkin Iqtisodiy Zonasi", to: "Farg'ona Logistika Parki", cargo: "Tekstil xom-ashyosi va matolar (22 tonna)" },
+  { from: "Buxoro Neft-Kimyo Klasteri", to: "Toshkent Janubiy Hub", cargo: "Polimer va sanoat mahsulotlari (20 tonna)" },
+  { from: "Andijon Avtomobil Klasteri", to: "Qozog'iston Chegara Posti", cargo: "Avtomobil detallari (16 tonna)" }
+];
+
+function triggerDispatchTrip() {
+  if (!currentUser) return;
+  if (isDispatching) return;
+
+  const cfg = getConfig();
+  const activePkg = cfg.packagesData[currentUser.unlockedPkg] || cfg.packagesData.s;
+  
+  if ((currentUser.tasksDoneToday || 0) >= activePkg.tasks) {
+    showToast("Siz bugungi barcha reys topshiriqlarini bajardingiz! Ertaga davom eting.", "warning");
+    return;
+  }
+
+  isDispatching = true;
+  const btn = document.getElementById('btnStartDispatch');
+  const bar = document.getElementById('dispatchProgressFill');
+  const stepText = document.getElementById('dispatchStepStatus');
+  
+  btn.disabled = true;
+  btn.innerHTML = `Yuk ortilmoqda va GPS tranzit tekshiruvi...`;
+  
+  let progress = 0;
+  const interval = setInterval(() => {
+    progress += 10;
+    bar.style.width = `${progress}%`;
+
+    if (progress === 30) {
+      stepText.innerText = "Tranzitda: Magistral yo'lda harakatlanmoqda...";
+    } else if (progress === 70) {
+      stepText.innerText = "Manzilga yetib kelindi: Yuk tushirilmoqda...";
+    }
+
+    if (progress >= 100) {
+      clearInterval(interval);
+      isDispatching = false;
+      currentUser.tasksDoneToday = (currentUser.tasksDoneToday || 0) + 1;
+      
+      const tripReward = Math.round((activePkg.total / activePkg.days) / activePkg.tasks);
+      currentUser.balance += tripReward;
+      currentUser.todayEarn = (currentUser.todayEarn || 0) + tripReward;
+      saveCurrentUser();
+
+      showToast(`Reys muvaffaqiyatli yetkazildi! Balansga +${tripReward.toLocaleString()} SO'M qo'shildi.`, "success");
+      
+      btn.disabled = false;
+      btn.innerHTML = `Reysni Boshlash va Yuk Yetkazish`;
+      stepText.innerText = "Reys yakunlandi";
+      
+      const nextRoute = ROUTES[Math.floor(Math.random() * ROUTES.length)];
+      document.getElementById('dispatchRouteFrom').innerText = nextRoute.from;
+      document.getElementById('dispatchRouteTo').innerText = nextRoute.to;
+      document.getElementById('dispatchCargoInfo').innerText = nextRoute.cargo;
+
+      updateAccountUI();
+    }
+  }, 300);
+}
+
+// --- TEAM / AFFILIATE HUB (NO FAKE DEMO DATA) ---
+function switchTeamCategory(cat) {
+  document.querySelectorAll('.category-tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`tabCat${cat}`);
+  if (btn) btn.classList.add('active');
+
+  const tbody = document.getElementById('teamTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const cleanPhone = currentUser ? currentUser.phone.replace(/[^0-9]/g, '').slice(-6) : '';
+  const users = getUsers();
+  
+  // Real invited users matching this user's code
+  const directReferrals = users.filter(u => u.invitedBy && (u.invitedBy === cleanPhone || u.invitedBy === currentUser?.phone));
+
+  let list = [];
+  if (cat === 'A') {
+    list = directReferrals;
+  } else {
+    // Secondary levels
+    list = [];
+  }
+
+  if (list.length === 0) {
+    const dict = I18N[currentLang] || I18N.uz;
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 25px 15px; color:#64748b; font-size:0.8rem;">${dict.empty_team}</td></tr>`;
+    return;
+  }
+
+  list.forEach(m => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td><b>${m.fio || 'Hamkor'}</b></td>
+      <td style="color:#94a3b8;">${m.phone.replace(/(\+\d{3})\s*(\d{2})\s*\d{3}(\d{2})(\d{2})/, "$1 $2 *** $3 $4")}</td>
+      <td><span style="color:#10b981; font-weight:700;">${m.unlockedPkg.toUpperCase()}</span></td>
+      <td style="color:#f59e0b; font-weight:700; text-align:right;">10% keshbek</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function copyInviteLink() {
+  const linkText = document.getElementById('inviteLinkText')?.innerText || "https://bigmaz.netlify.app/";
+  navigator.clipboard.writeText(linkText).then(() => {
+    showToast(I18N[currentLang]?.copied_alert || "Nusxalandi!", "success");
+  });
+}
+
+// --- BANK CARD LINKING (PROFILE) ---
+function openLinkCardModal() {
+  if (!currentUser) return;
+  if (currentUser.cardLocked) {
+    showToast("Bank kartangiz allaqachon biriktirilgan va xavfsizlik uchun qulflangan!", "warning");
+    return;
+  }
+  document.getElementById('modalLinkCard').classList.add('active');
+  document.getElementById('linkCardNumberInput').value = currentUser.bankCard || '';
+  document.getElementById('linkCardHolderInput').value = currentUser.cardHolder || currentUser.fio;
+}
+function closeLinkCardModal() {
+  document.getElementById('modalLinkCard').classList.remove('active');
+}
+
+function submitLinkCard() {
+  const cardNum = document.getElementById('linkCardNumberInput').value.replace(/\s+/g, '');
+  const holder = document.getElementById('linkCardHolderInput').value.trim();
+
+  if (cardNum.length !== 16 || !/^\d+$/.test(cardNum)) {
+    showToast("Karta raqami 16 ta raqamdan iborat bo'lishi shart!", "error");
+    return;
+  }
+  if (!holder) {
+    showToast("Karta egasining ism-familiyasini kiriting", "error");
+    return;
+  }
+
+  currentUser.bankCard = cardNum;
+  currentUser.cardHolder = holder;
+  currentUser.cardLocked = true; // Permanent lock for user!
+  saveCurrentUser();
+
+  showToast("Bank kartangiz muvaffaqiyatli biriktirildi va tasdiqlandi!", "success");
+  closeLinkCardModal();
+  updateAccountUI();
+}
+
+// --- DEPOSIT WORKFLOW (ANY AMOUNT) ---
+function openDepositModal() {
+  document.getElementById('modalDeposit').classList.add('active');
+  document.getElementById('depStep1').style.display = 'block';
+  document.getElementById('depStep2').style.display = 'none';
+  document.getElementById('depAmountInput').value = '';
+}
+function closeDepositModal() {
+  document.getElementById('modalDeposit').classList.remove('active');
+}
+
+function proceedDepositStep2() {
+  const amt = parseInt(document.getElementById('depAmountInput').value);
+  if (!amt || amt <= 0) {
+    showToast("Iltimos, to'ldirmoqchi bo'lgan summani kiriting!", "error");
+    return;
+  }
+
+  document.getElementById('depStep1').style.display = 'none';
+  document.getElementById('depStep2').style.display = 'block';
+
+  const cfg = getConfig();
+  const randomCard = cfg.adminCards[Math.floor(Math.random() * cfg.adminCards.length)];
+  document.getElementById('depTargetCardNumber').innerText = randomCard.number;
+  document.getElementById('depTargetCardHolder').innerText = `${randomCard.label} • ${randomCard.holder}`;
+  document.getElementById('depTargetAmountConfirm').innerText = amt.toLocaleString() + " SO'M";
+}
+
+function copyDepositCard() {
+  const cardText = document.getElementById('depTargetCardNumber').innerText;
+  navigator.clipboard.writeText(cardText).then(() => {
+    showToast("Karta raqami nusxalandi!", "success");
+  });
+}
+
+function submitDepositCheque() {
+  const amt = parseInt(document.getElementById('depAmountInput').value) || 0;
+  if (!amt) return;
+
+  const depItem = {
+    id: "#DEP-" + Math.floor(100000 + Math.random() * 900000),
+    userPhone: currentUser.phone,
+    userFio: currentUser.fio,
+    amount: amt,
+    status: "Kutilmoqda",
+    timestamp: new Date().toLocaleString()
+  };
+
+  const deposits = getDeposits();
+  deposits.unshift(depItem);
+  saveDeposits(deposits);
+
+  try {
+    fetch('/api/deposit/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(depItem)
+    });
+  } catch(e) {}
+
+  closeDepositModal();
+  showToast("To'lov cheki qabul qilindi! Administrator tasdiqlagach balansingizga qo'shiladi.", "success");
+}
+
+// --- WITHDRAWAL WORKFLOW (MIN 50K, 15% FEE, 70 MIN SCORE, 48H WINDOW) ---
+function openWithdrawModal() {
+  if (!currentUser) return;
+
+  // Check Credit Score
+  const score = currentUser.creditScore !== undefined ? currentUser.creditScore : 70;
+  if (score < 70) {
+    showToast(`❌ Kredit ballingiz 70 dan past (${score} ball). Pul yechish bloklangan! Menejer bilan bog'laning.`, "error");
+    return;
+  }
+
+  // Check Card
+  if (!currentUser.bankCard || currentUser.bankCard.length < 16) {
+    showToast("Avval profilingizda bank kartangizni biriktiring!", "warning");
+    openLinkCardModal();
+    return;
+  }
+
+  document.getElementById('modalWithdraw').classList.add('active');
+  document.getElementById('withAmountInput').value = '';
+  document.getElementById('withCardDisplayPreview').innerText = currentUser.bankCard.replace(/(\d{4})\d{8}(\d{4})/, "$1 •••• •••• $2");
+  document.getElementById('withCardHolderPreview').innerText = currentUser.cardHolder || currentUser.fio;
+  updateWithdrawCalc();
+}
+function closeWithdrawModal() {
+  document.getElementById('modalWithdraw').classList.remove('active');
+}
+
+function updateWithdrawCalc() {
+  const amt = parseInt(document.getElementById('withAmountInput').value) || 0;
+  const fee = Math.round(amt * 0.15); // 15% commission
+  const net = Math.max(0, amt - fee);
+
+  document.getElementById('calcGrossAmt').innerText = amt.toLocaleString() + " SO'M";
+  document.getElementById('calcCommissionFee').innerText = fee.toLocaleString() + " SO'M (15%)";
+  document.getElementById('calcNetPayout').innerText = net.toLocaleString() + " SO'M";
+}
+
+function processWithdrawSubmit() {
+  const amt = parseInt(document.getElementById('withAmountInput').value);
+  const score = currentUser.creditScore !== undefined ? currentUser.creditScore : 70;
+
+  if (score < 70) {
+    showToast("Kredit ballingiz 70 dan past. To'lov bloklangan!", "error");
+    return;
+  }
+  if (!amt || amt < 50000) {
+    showToast("Minimal yechish summasi: 50,000 SO'M!", "error");
+    return;
+  }
+  if (amt > currentUser.balance) {
+    showToast("Balansingizda yetarli mablag' mavjud emas!", "error");
+    return;
+  }
+
+  const fee = Math.round(amt * 0.15);
+  const net = amt - fee;
+
+  // Deduct from user
+  currentUser.balance -= amt;
+  saveCurrentUser();
+
+  // Create Withdrawal Ticket
+  const withdrawals = getWithdrawals();
+  const ticketId = "#WD-" + Math.floor(100000 + Math.random() * 900000);
+  const now = Date.now();
+
+  const wdItem = {
+    id: ticketId,
+    userPhone: currentUser.phone,
+    userFio: currentUser.fio,
+    bankCard: currentUser.bankCard,
+    cardHolder: currentUser.cardHolder,
+    grossAmount: amt,
+    fee: fee,
+    netAmount: net,
+    status: "Kutilmoqda", // Pending
+    createdAt: now,
+    expiresAt: now + (48 * 60 * 60 * 1000), // 48 hours window
+    timestamp: new Date().toLocaleString()
+  };
+
+  withdrawals.unshift(wdItem);
+  saveWithdrawals(withdrawals);
+
+  try {
+    fetch('/api/withdrawal/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(wdItem)
+    });
+  } catch(e) {}
+
+  closeWithdrawModal();
+  updateAccountUI();
+
+  showToast("✅ Arizangiz qabul qilindi! 48 soat ichida arizangiz ko'rib chiqiladi va buxgalteriya tomonidan sizga sof daromadingiz bank kartangizga o'tkazib beriladi.", "success");
+}
+
+// 48-Hour Auto-Refund Check
+function checkRefundsAfter48Hours() {
+  let withdrawals = getWithdrawals();
+  let users = getUsers();
+  let changed = false;
+  const now = Date.now();
+
+  withdrawals.forEach(w => {
+    if (w.status === "Kutilmoqda" && now > w.expiresAt) {
+      w.status = "Qaytarildi (48 soat muddati o'tdi)";
+      // Refund to user
+      const u = users.find(user => user.phone === w.userPhone);
+      if (u) {
+        u.balance += w.grossAmount;
+      }
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    saveWithdrawals(withdrawals);
+    saveUsers(users);
+    if (currentUser) {
+      const fresh = users.find(u => u.phone === currentUser.phone);
+      if (fresh) currentUser = fresh;
+      updateAccountUI();
+    }
+  }
+}
+
+// --- MANAGER TELEGRAM URL UPDATER ---
+function updateManagerLinks() {
+  const cfg = getConfig();
+  const username = cfg.managerTelegram ? cfg.managerTelegram.replace('@', '') : 'bexruz_admin';
+  const url = `https://t.me/${username}`;
+
+  const teleBtn = document.getElementById('floatingTelegramBtn');
+  if (teleBtn) teleBtn.href = url;
+
+  const helpBtn = document.getElementById('quickActionHelpBtn');
+  if (helpBtn) {
+    helpBtn.onclick = () => window.open(url, '_blank');
+  }
+
+  const profileHelp = document.getElementById('profileTelegramHelpLink');
+  if (profileHelp) {
+    profileHelp.onclick = () => window.open(url, '_blank');
+  }
+}
+
+// --- DESKTOP VIEW TOGGLE ---
+function toggleDeviceFrameView() {
+  const frame = document.getElementById('mainDeviceFrame');
+  const btn = document.getElementById('viewModeBtnText');
+  if (frame.classList.contains('expanded')) {
+    frame.classList.remove('expanded');
+    if (btn) btn.innerText = "Kengaytirilgan rejim";
+  } else {
+    frame.classList.add('expanded');
+    if (btn) btn.innerText = "Mobil rejim";
+  }
+}

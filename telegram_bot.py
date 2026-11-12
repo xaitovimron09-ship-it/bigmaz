@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""
+bigMAZ PRO Enterprise - Official Telegram Verification & Cabinet Bot
+Bot: @bigmaz_bussines_bot
+Direct Real-time Shared Database Sync
+"""
+
+import sys
+import time
+import json
+import random
+import re
+import os
+import urllib.request
+import urllib.parse
+from datetime import datetime
+
+# ==================== SOZLAMALAR ====================
+BOT_TOKEN = "9258482321:AAGJWbhuCiClZQ0zDJuf4VTgOTV0_GJm4vM"
+API_BASE = f"https://api.telegram.org/bot{BOT_TOKEN}"
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(SCRIPT_DIR, "database.json")
+
+def load_db():
+    if not os.path.exists(DB_FILE):
+        return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}}
+    try:
+        with open(DB_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"[BOT DB ERROR] load_db: {e}")
+        return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}}
+
+def save_db(data):
+    try:
+        with open(DB_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        return True
+    except Exception as e:
+        print(f"[BOT DB ERROR] save_db: {e}")
+        return False
+
+# Mapping from chat_id to verified phone number
+CHAT_PHONES = {}
+
+def call_api(method, params=None):
+    url = f"{API_BASE}/{method}"
+    try:
+        data = json.dumps(params).encode('utf-8') if params else None
+        headers = {'Content-Type': 'application/json'}
+        req = urllib.request.Request(url, data=data, headers=headers)
+        with urllib.request.urlopen(req, timeout=35) as response:
+            res = response.read().decode('utf-8')
+            return json.loads(res)
+    except Exception as e:
+        if "timed out" in str(e).lower():
+            return {'ok': True, 'result': []}
+        print(f"[XATO] Telegram API ({method}): {e}")
+        return None
+
+def send_message(chat_id, text, reply_markup=None):
+    params = {
+        'chat_id': chat_id,
+        'text': text,
+        'parse_mode': 'HTML'
+    }
+    if reply_markup:
+        params['reply_markup'] = reply_markup
+    return call_api('sendMessage', params)
+
+def main_menu_keyboard():
+    return {
+        'keyboard': [
+            [{'text': '💼 Mening Balansim'}, {'text': '⭐ Kredit Ballim'}],
+            [{'text': '🚚 Mening Faol Flotim'}, {'text': '💳 Biriktirilgan Bank Kartam'}],
+            [{'text': '🌐 Saytga O\'tish (bigMAZ)'}, {'text': '📞 Qo\'llab-quvvatlash'}]
+        ],
+        'resize_keyboard': True
+    }
+
+def contact_request_keyboard():
+    return {
+        'keyboard': [
+            [{'text': '📱 Telefon Raqamimni Yuborish', 'request_contact': True}],
+            [{'text': '🌐 Saytga O\'tish (bigMAZ)'}]
+        ],
+        'resize_keyboard': True,
+        'one_time_keyboard': True
+    }
+
+def get_live_user(chat_id):
+    phone = CHAT_PHONES.get(chat_id)
+    db = load_db()
+    users = db.get("users", [])
+
+    if not phone and users:
+        # If single user or default, try to match
+        return users[0]
+
+    if phone:
+        clean_target = re.sub(r'[^0-9]', '', phone)
+        for u in users:
+            u_clean = re.sub(r'[^0-9]', '', u.get('phone', ''))
+            if u_clean.endswith(clean_target[-9:]) or clean_target.endswith(u_clean[-9:]):
+                return u
+    return None
+
+def handle_update(update):
+    msg = update.get('message')
+    if not msg:
+        return
+
+    chat_id = msg.get('chat', {}).get('id')
+    user_first = msg.get('from', {}).get('first_name', 'Foydalanuvchi')
+    text = msg.get('text', '').strip()
+    contact = msg.get('contact')
+
+    # 1. /start buyrug'i
+    if text.startswith('/start'):
+        welcome_text = (
+            f"🚚 <b>Assalomu alaykum, {user_first}!</b>\n\n"
+            f"<b>bigMAZ PRO Enterprise</b> rasmiy platforma botiga xush kelibsiz.\n\n"
+            f"Saytda hisob yaratish va 6 xonali tasdiqlash kodini olish uchun quyidagi "
+            f"<b>'📱 Telefon Raqamimni Yuborish'</b> tugmasini bosing yoki telefon raqamingizni yuboring:"
+        )
+        send_message(chat_id, welcome_text, reply_markup=contact_request_keyboard())
+        return
+
+    # 2. Telefon raqam (Kontakt yoki yozma)
+    phone = None
+    if contact:
+        phone = contact.get('phone_number', '')
+    elif re.match(r'^\+?[0-9]{9,15}$', text.replace(' ', '')):
+        phone = text.replace(' ', '')
+
+    if phone:
+        if not phone.startswith('+'):
+            phone = '+' + phone
+
+        CHAT_PHONES[chat_id] = phone
+        clean_p = re.sub(r'[^0-9]', '', phone)
+
+        # 6 xonali tasdiqlash kodi
+        v_code = str(random.randint(100000, 999999))
+
+        db = load_db()
+        if "verification_codes" not in db:
+            db["verification_codes"] = {}
+        
+        db["verification_codes"][clean_p] = {
+            "phone": phone,
+            "code": v_code,
+            "chat_id": chat_id,
+            "time": time.time(),
+            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        }
+        save_db(db)
+
+        resp_text = (
+            f"✅ <b>Telefon raqamingiz tasdiqlandi:</b> <code>{phone}</code>\n\n"
+            f"🔑 <b>Sizning Tasdiqlash Kodingiz:</b>\n"
+            f"👉 <code>{v_code}</code> 👈\n\n"
+            f"<i>Ushbu 6 xonali kodni bigMAZ saytida ro'yxatdan o'tish oynasiga kiriting va hisobingizni faollashtiring!</i>"
+        )
+        send_message(chat_id, resp_text, reply_markup=main_menu_keyboard())
+        return
+
+    # 3. Menyu buyruqlari (Real-time live database sync!)
+    live_u = get_live_user(chat_id)
+
+    if text == '💼 Mening Balansim':
+        if live_u:
+            bal = live_u.get('balance', 0)
+            today_e = live_u.get('todayEarn', 0)
+            u_name = live_u.get('fio', user_first)
+            u_phone = live_u.get('phone', 'Noma\'lum')
+            bal_text = (
+                f"💼 <b>Sizning Hamyon Balansingiz:</b>\n\n"
+                f"👤 Foydalanuvchi: <b>{u_name}</b>\n"
+                f"📱 Telefon: <code>{u_phone}</code>\n"
+                f"💰 <b>Asosiy Balans: {bal:,.0f} SO'M</b>\n"
+                f"📈 Bugungi Daromad: <b>+{today_e:,.0f} SO'M</b>\n\n"
+                f"<i>* Sayt va Admin paneldagi barcha o'zgarishlar bu yerda bir zumda aks etadi.</i>"
+            )
+        else:
+            bal_text = (
+                f"💼 <b>Hamyon Balansi:</b>\n\n"
+                f"Siz hali saytda ro'yxatdan o'tmagansiz yoki raqamingiz ulanmagan.\n"
+                f"Avval <b>'📱 Telefon Raqamimni Yuborish'</b> tugmasini bosib raqamingizni yuboring va saytda ro'yxatdan o'ting!"
+            )
+        send_message(chat_id, bal_text, reply_markup=main_menu_keyboard())
+
+    elif text == '⭐ Kredit Ballim':
+        score = live_u.get('creditScore', 70) if live_u else 70
+        status_msg = "✅ Barcha moliyaviy operatsiyalar va pul yechish ruxsat etilgan." if score >= 70 else "⚠️ Kredit ballingiz 70 dan past! Pul yechish bloklangan. Administrator bilan bog'laning."
+        cr_text = (
+            f"⭐ <b>Kredit Reytingi:</b>\n\n"
+            f"Sizning ko'rsatkichingiz: <b>{score} / 100 ball</b>\n"
+            f"{status_msg}\n\n"
+            f"<i>* Minimal 70 ball talab qilinadi.</i>"
+        )
+        send_message(chat_id, cr_text, reply_markup=main_menu_keyboard())
+
+    elif text == '🚚 Mening Faol Flotim':
+        pkg_key = (live_u.get('unlockedPkg', 's') if live_u else 's').upper()
+        db = load_db()
+        pkgs = db.get('config', {}).get('packagesData', {})
+        pkg_info = pkgs.get(pkg_key.lower(), {})
+        pkg_name = pkg_info.get('name', f"VIP {pkg_key}")
+
+        tier_text = (
+            f"🚚 <b>Faol Logistika Flotingiz:</b>\n\n"
+            f"Toifa: <b>{pkg_name}</b>\n"
+            f"Holati: 🟢 <b>Faol (Reyslar biriktirilgan)</b>\n"
+            f"Sug'urta: 🛡️ <b>100% Davlat Kafolati (CMR)</b>\n\n"
+            f"<i>Yangi flotga o'tish uchun saytga kiring.</i>"
+        )
+        send_message(chat_id, tier_text, reply_markup=main_menu_keyboard())
+
+    elif text == '💳 Biriktirilgan Bank Kartam':
+        card_num = live_u.get('bankCard', '') if live_u else ''
+        holder = live_u.get('cardHolder', '') if live_u else ''
+
+        if card_num and len(card_num) >= 16:
+            masked = card_num[:4] + " •••• •••• " + card_num[-4:]
+            card_text = (
+                f"💳 <b>Biriktirilgan Bank Kartangiz:</b>\n\n"
+                f"Raqam: <code>{masked}</code>\n"
+                f"Karta Egasi: <b>{holder or live_u.get('fio')}</b>\n"
+                f"Holati: 🔒 <b>Bir marta biriktirilgan va himoyalangan</b>\n\n"
+                f"<i>* Xavfsizlik yuzasidan o'zgartirish faqat administrator orqali bajariladi.</i>"
+            )
+        else:
+            card_text = (
+                f"💳 <b>Bank Kartasi:</b>\n\n"
+                f"Hali bank kartangiz biriktirilmagan!\n"
+                f"Saytdagi profil bo'limiga kirib, <b>'Bank kartasini biriktirish'</b> oynasi orqali kartangizni ulang."
+            )
+        send_message(chat_id, card_text, reply_markup=main_menu_keyboard())
+
+    elif text == '🌐 Saytga O\'tish (bigMAZ)':
+        site_text = "🌐 <b>bigMAZ Rasmiy Platformasi:</b>\n\nhttps://asylum-tan-bennett-cinema.trycloudflare.com"
+        send_message(chat_id, site_text, reply_markup=main_menu_keyboard())
+
+    elif text == '📞 Qo\'llab-quvvatlash':
+        db = load_db()
+        mgr = db.get('config', {}).get('managerTelegram', 'bexruz_admin').replace('@', '')
+        help_text = (
+            f"📞 <b>Rasmiy Yordam va Menejer:</b>\n\n"
+            f"Barcha savollar, depozit yoki balans masalalarida menejerga murojaat qiling:\n"
+            f"👉 <b>@{mgr}</b>"
+        )
+        send_message(chat_id, help_text, reply_markup=main_menu_keyboard())
+    else:
+        send_message(chat_id, "Kerakli bo'limni tanlash uchun pastdagi tugmalardan foydalaning:", reply_markup=main_menu_keyboard())
+
+def run_polling():
+    print("=" * 60)
+    print("🚚 @bigmaz_bussines_bot - Real-time Database Sync faollashdi!")
+    print(f"API: {API_BASE}")
+    print("=" * 60)
+
+    me = call_api('getMe')
+    if me and me.get('ok'):
+        b_info = me.get('result', {})
+        print(f"✓ Bot ulandi: @{b_info.get('username')} ({b_info.get('first_name')})")
+
+    offset = 0
+    while True:
+        try:
+            updates = call_api('getUpdates', {'offset': offset, 'timeout': 20})
+            if updates and updates.get('ok'):
+                for item in updates.get('result', []):
+                    offset = item['update_id'] + 1
+                    handle_update(item)
+            time.sleep(0.5)
+        except KeyboardInterrupt:
+            print("\nBot to'xtatildi.")
+            break
+        except Exception as e:
+            print(f"[XATO] Polling: {e}")
+            time.sleep(2)
+
+if __name__ == '__main__':
+    run_polling()

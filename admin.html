@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>bigMAZ PRO Enterprise | Super Admin Boshqaruv Markazi</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #070a12;
+      --bg-card: #0f172a;
+      --bg-input: #1e293b;
+      --border: rgba(255, 255, 255, 0.1);
+      --accent-gold: #f59e0b;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-blue: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Admin Auth Screen */
+    #adminAuthScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .admin-login-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 35px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+
+    .admin-login-box h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+    }
+
+    /* Dashboard Layout */
+    #adminDashboard {
+      display: none;
+      flex: 1;
+      padding: 24px;
+      max-width: 1300px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 25px;
+    }
+
+    .admin-header h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-gold);
+      color: #000;
+      border-color: var(--accent-gold);
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35);
+    }
+
+    .stat-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .stat-card p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .stat-card h3 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Content Cards */
+    .admin-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 25px;
+    }
+
+    .admin-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .admin-card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Table */
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      padding: 12px 14px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: #fff;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Forms & Inputs */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .input-control {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: 0.2s;
+    }
+    .input-control:focus {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-action {
+      background: var(--accent-gold);
+      color: #000;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-action:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+    .btn-action.green {
+      background: var(--accent-green);
+      color: #fff;
+    }
+    .btn-action.red {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    /* Modals */
+    .admin-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .admin-modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 520px;
+      padding: 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    /* Toast */
+    #admToast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #10b981;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Admin Toast -->
+  <div id="admToast"></div>
+
+  <!-- ================= AUTH SCREEN ================= -->
+  <div id="adminAuthScreen">
+    <div class="admin-login-box">
+      <div style="font-size: 2.5rem; margin-bottom: 10px;">🔐</div>
+      <h2>bigMAZ Super Admin</h2>
+      <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 24px;">Xizmat yuzasidan yopiq boshqaruv tizimi</p>
+
+      <div class="form-group" style="text-align: left;">
+        <label class="form-label">Admin Login</label>
+        <input type="text" id="admLoginInput" class="input-control" placeholder="Login" value="bexruz">
+      </div>
+
+      <div class="form-group" style="text-align: left;">
+        <label class="form-label">Admin Parol</label>
+        <input type="password" id="admPassInput" class="input-control" placeholder="Parol" value="bexruz">
+      </div>
+
+      <button class="btn-action" style="width: 100%; padding: 14px; font-size: 1rem; margin-top: 10px;" onclick="handleAdminLogin()">
+        Tizimga Kirish
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div id="adminDashboard">
+    
+    <header class="admin-header">
+      <h1>
+        <span style="color: var(--accent-gold);">⚡ bigMAZ</span>
+        <span style="font-size: 1rem; color: #94a3b8; font-weight: 600;">| Super Admin Boshqaruv Markazi</span>
+      </h1>
+      <button class="btn-action red" onclick="handleAdminLogout()">Chiqish 🚪</button>
+    </header>
+
+    <!-- Top Stats -->
+    <div class="stat-cards-grid">
+      <div class="stat-card">
+        <p>Jami Foydalanuvchilar</p>
+        <h3 id="statTotalUsers">0</h3>
+      </div>
+      <div class="stat-card">
+        <p>Umumiy Foydalanuvchi Balanslari</p>
+        <h3 style="color: var(--accent-green);" id="statTotalBalances">0 SO'M</h3>
+      </div>
+      <div class="stat-card">
+        <p>Kutilayotgan Chiqarish Arizalari</p>
+        <h3 style="color: var(--accent-gold);" id="statPendingWithdrawals">0 ta</h3>
+      </div>
+      <div class="stat-card">
+        <p>Kutilayotgan Depozitlar</p>
+        <h3 style="color: var(--accent-blue);" id="statPendingDeposits">0 ta</h3>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="switchSection('users')">👥 Foydalanuvchilar Boshqaruvi</button>
+      <button class="tab-btn" onclick="switchSection('withdrawals')">📤 Mablag' Chiqarish Arizalari (15% Komissiya)</button>
+      <button class="tab-btn" onclick="switchSection('deposits')">💳 Depozitlar Tasdiqlash</button>
+      <button class="tab-btn" onclick="switchSection('packages')">🚚 VIP Flot Narx & Muddatlari</button>
+      <button class="tab-btn" onclick="switchSection('cards')">🏧 To'lov Kartalari & Telegram Menejer</button>
+    </div>
+
+    <!-- ================= SECTION 1: USERS MANAGEMENT ================= -->
+    <div id="secUsers" class="admin-card">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title">👥 Barcha Foydalanuvchilar va Ularning To'liq Ma'lumotlari</h3>
+        <button class="btn-action" onclick="refreshAdminData()">🔄 Yangilash</button>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>F.I.O</th>
+              <th>Telefon</th>
+              <th>Parol</th>
+              <th>Balans</th>
+              <th>Kredit Ball</th>
+              <th>Bank Kartasi</th>
+              <th>Taklif Qilgan</th>
+              <th>Referrallar</th>
+              <th>Flot</th>
+              <th style="text-align: right;">Amal</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= SECTION 2: WITHDRAWAL APPLICATIONS ================= -->
+    <div id="secWithdrawals" class="admin-card" style="display: none;">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title">📤 Pul Yechish Arizalari (48 Soatlik Nazorat)</h3>
+        <span style="font-size: 0.8rem; color: #94a3b8;">* Komissiya 15% avtomatik hisoblangan</span>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Foydalanuvchi</th>
+              <th>Bank Kartasi & Egasi</th>
+              <th>So'ralgan Summa</th>
+              <th>15% Komissiya</th>
+              <th style="color: var(--accent-green); font-size: 0.85rem;">SIZ TO'LAYDIGAN SOF SUMMA</th>
+              <th>Qolgan Vaqt (48 soat)</th>
+              <th>Holat</th>
+              <th style="text-align: right;">Boshqaruv</th>
+            </tr>
+          </thead>
+          <tbody id="adminWithdrawalsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= SECTION 3: PENDING DEPOSITS ================= -->
+    <div id="secDeposits" class="admin-card" style="display: none;">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title">💳 Kutilayotgan Depozit To'lovlari</h3>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Foydalanuvchi</th>
+              <th>Summa</th>
+              <th>Vaqt</th>
+              <th>Holat</th>
+              <th style="text-align: right;">Tasdiqlash</th>
+            </tr>
+          </thead>
+          <tbody id="adminDepositsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= SECTION 4: VIP PACKAGES ================= -->
+    <div id="secPackages" class="admin-card" style="display: none;">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title">🚚 VIP Flot Paketlarini Tahrirlash (Narx, Kun, Daromad)</h3>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Paket Nomi</th>
+              <th>Narx (SO'M)</th>
+              <th>Kunlik Reyslar</th>
+              <th>Muddati (Kun)</th>
+              <th>Jami Daromad (SO'M)</th>
+              <th style="text-align: right;">Amal</th>
+            </tr>
+          </thead>
+          <tbody id="adminPackagesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= SECTION 5: CARDS & MANAGER SETTINGS ================= -->
+    <div id="secCards" class="admin-card" style="display: none;">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title">🏧 Depozit Kartalari & Telegram Menejer</h3>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        <div>
+          <h4 style="color: #fff; margin-bottom: 14px;">💳 Depozit uchun 4 ta Karta:</h4>
+          <div class="form-group">
+            <label class="form-label">1-Karta (Uzcard):</label>
+            <input type="text" id="admCardNum1" class="input-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">2-Karta (Humo):</label>
+            <input type="text" id="admCardNum2" class="input-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">3-Karta (AnorBank):</label>
+            <input type="text" id="admCardNum3" class="input-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">4-Karta (Ipak Yo'li / Humo):</label>
+            <input type="text" id="admCardNum4" class="input-control">
+          </div>
+        </div>
+
+        <div>
+          <h4 style="color: #fff; margin-bottom: 14px;">✈️ Menejer Telegram Sozlamasi:</h4>
+          <div class="form-group">
+            <label class="form-label">Menejer Telegram Username yoki ID (masalan: bexruz_admin):</label>
+            <input type="text" id="admManagerTelegramInput" class="input-control" placeholder="bexruz_admin">
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 6px;">Saytdagi barcha "Yordam" va "Menejer bilan bog'lanish" tugmalari to'g'ridan-to'g'ri ushbu Telegram akkauntga yo'naltiriladi.</p>
+          </div>
+
+          <button class="btn-action green" style="padding: 14px 20px; font-size: 0.95rem; margin-top: 15px;" onclick="saveAdminSettings()">
+            Sozlamalarni Saqlash
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= MODAL: EDIT USER ================= -->
+  <div class="admin-modal" id="modalEditUser">
+    <div class="modal-content">
+      <h3 style="color: var(--accent-gold); margin-bottom: 18px;">👤 Foydalanuvchini Tahrirlash</h3>
+
+      <input type="hidden" id="editUserOriginalPhone">
+
+      <div class="form-group">
+        <label class="form-label">F.I.O (Ism-Familiya):</label>
+        <input type="text" id="editUserFio" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Telefon Raqami:</label>
+        <input type="text" id="editUserPhone" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Paroli:</label>
+        <input type="text" id="editUserPassword" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Balansi (SO'M):</label>
+        <input type="number" id="editUserBalance" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Kredit Ball (Minimal 70 talab qilinadi, 69 bo'lsa pul yecholmaydi):</label>
+        <input type="number" id="editUserCreditScore" class="input-control" min="0" max="100">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Biriktirilgan Bank Kartasi (16 ta raqam):</label>
+        <input type="text" id="editUserBankCard" class="input-control" maxlength="16">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Karta Egasining Ismi:</label>
+        <input type="text" id="editUserCardHolder" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Faol VIP Flot:</label>
+        <select id="editUserUnlockedPkg" class="input-control">
+          <option value="s">Stajyor Flot (S)</option>
+          <option value="i1">VIP 1 (Labo)</option>
+          <option value="i2">VIP 2 (Porter)</option>
+          <option value="i3">VIP 3 (ZIL)</option>
+          <option value="i4">VIP 4 (KAMAZ Neo)</option>
+          <option value="i5">VIP 5 (MAZ Titan)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button class="btn-action green" style="flex:1; padding: 12px;" onclick="saveEditedUserData()">Saqlash</button>
+        <button class="btn-action red" style="flex:1; padding: 12px;" onclick="closeEditUserModal()">Bekor qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: EDIT PACKAGE ================= -->
+  <div class="admin-modal" id="modalEditPkg">
+    <div class="modal-content">
+      <h3 style="color: var(--accent-gold); margin-bottom: 18px;">🚚 VIP Flot Paketini Tahrirlash</h3>
+
+      <input type="hidden" id="editPkgKey">
+
+      <div class="form-group">
+        <label class="form-label">Paket Nomi:</label>
+        <input type="text" id="editPkgName" class="input-control" readonly>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Sotib Olish Narxi (SO'M):</label>
+        <input type="number" id="editPkgPrice" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Kunlik Reyslar Soni:</label>
+        <input type="number" id="editPkgTasks" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Amal Qilish Muddati (Kun):</label>
+        <input type="number" id="editPkgDays" class="input-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Jami Kafolatlangan Daromad (SO'M):</label>
+        <input type="number" id="editPkgTotal" class="input-control">
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button class="btn-action green" style="flex:1; padding: 12px;" onclick="saveEditedPkgData()">Saqlash</button>
+        <button class="btn-action red" style="flex:1; padding: 12px;" onclick="closeEditPkgModal()">Bekor qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LOGIC SCRIPT ================= -->
+  <script>
+    function showAdmToast(msg, bg = '#10b981') {
+      const t = document.getElementById('admToast');
+      t.innerText = msg;
+      t.style.background = bg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function handleAdminLogin() {
+      const l = document.getElementById('admLoginInput').value.trim();
+      const p = document.getElementById('admPassInput').value.trim();
+      if ((l === 'bexruz' || l === 'admin') && (p === 'bexruz' || p === 'admin')) {
+        sessionStorage.setItem('bigmaz_admin_auth', 'true');
+        document.getElementById('adminAuthScreen').style.display = 'none';
+        document.getElementById('adminDashboard').style.display = 'block';
+        refreshAdminData();
+        showAdmToast("Admin paneliga xush kelibsiz!");
+      } else {
+        alert("Noto'g'ri login yoki parol!");
+      }
+    }
+
+    function handleAdminLogout() {
+      sessionStorage.removeItem('bigmaz_admin_auth');
+      window.location.reload();
+    }
+
+    window.onload = function() {
+      if (sessionStorage.getItem('bigmaz_admin_auth') === 'true') {
+        document.getElementById('adminAuthScreen').style.display = 'none';
+        document.getElementById('adminDashboard').style.display = 'block';
+        refreshAdminData();
+      }
+    };
+
+    let adminDb = {
+      config: null,
+      users: [],
+      withdrawals: [],
+      deposits: []
+    };
+
+    function switchSection(sec) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+
+      document.getElementById('secUsers').style.display = sec === 'users' ? 'block' : 'none';
+      document.getElementById('secWithdrawals').style.display = sec === 'withdrawals' ? 'block' : 'none';
+      document.getElementById('secDeposits').style.display = sec === 'deposits' ? 'block' : 'none';
+      document.getElementById('secPackages').style.display = sec === 'packages' ? 'block' : 'none';
+      document.getElementById('secCards').style.display = sec === 'cards' ? 'block' : 'none';
+
+      // Always re-render active section
+      if (sec === 'users') renderUsersTable();
+      if (sec === 'withdrawals') renderWithdrawalsTable();
+      if (sec === 'deposits') renderDepositsTable();
+      if (sec === 'packages') renderPackagesTable();
+      if (sec === 'cards') loadSettingsInputs();
+    }
+
+    async function refreshAdminData() {
+      await loadAllDataFromServer();
+      renderStats();
+      renderUsersTable();
+      renderWithdrawalsTable();
+      renderDepositsTable();
+      renderPackagesTable();
+      loadSettingsInputs();
+    }
+
+    async function loadAllDataFromServer() {
+      try {
+        const [cRes, uRes, wRes, dRes] = await Promise.all([
+          fetch('/api/config?t=' + Date.now()),
+          fetch('/api/users?t=' + Date.now()),
+          fetch('/api/withdrawals?t=' + Date.now()),
+          fetch('/api/deposits?t=' + Date.now())
+        ]);
+        if (cRes.ok) adminDb.config = await cRes.json();
+        if (uRes.ok) adminDb.users = await uRes.json();
+        if (wRes.ok) adminDb.withdrawals = await wRes.json();
+        if (dRes.ok) adminDb.deposits = await dRes.json();
+      } catch (e) {
+        console.warn("Server API fallback to localStorage:", e);
+      }
+
+      // LocalStorage fallback
+      if (!adminDb.config || !adminDb.config.packagesData || Object.keys(adminDb.config.packagesData).length === 0) {
+        try { adminDb.config = JSON.parse(localStorage.getItem('bigmaz_config_v2')); } catch(e) {}
+      }
+      if (!adminDb.users || adminDb.users.length === 0) {
+        try { adminDb.users = JSON.parse(localStorage.getItem('bigmaz_users_v2')) || []; } catch(e) {}
+      }
+      if (!adminDb.withdrawals) {
+        try { adminDb.withdrawals = JSON.parse(localStorage.getItem('bigmaz_withdrawals_v2')) || []; } catch(e) {}
+      }
+      if (!adminDb.deposits) {
+        try { adminDb.deposits = JSON.parse(localStorage.getItem('bigmaz_deposits_v2')) || []; } catch(e) {}
+      }
+    }
+
+    function getUsers() {
+      return adminDb.users || [];
+    }
+    async function saveUsers(u) {
+      adminDb.users = u;
+      localStorage.setItem('bigmaz_users_v2', JSON.stringify(u));
+      try {
+        await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(u)
+        });
+      } catch(e) {}
+    }
+
+    function getWithdrawals() {
+      return adminDb.withdrawals || [];
+    }
+    async function saveWithdrawals(w) {
+      adminDb.withdrawals = w;
+      localStorage.setItem('bigmaz_withdrawals_v2', JSON.stringify(w));
+      try {
+        await fetch('/api/withdrawals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(w)
+        });
+      } catch(e) {}
+    }
+
+    function getDeposits() {
+      return adminDb.deposits || [];
+    }
+    async function saveDeposits(d) {
+      adminDb.deposits = d;
+      localStorage.setItem('bigmaz_deposits_v2', JSON.stringify(d));
+      try {
+        await fetch('/api/deposits', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(d)
+        });
+      } catch(e) {}
+    }
+
+    function getConfig() {
+      if (adminDb.config && adminDb.config.packagesData && Object.keys(adminDb.config.packagesData).length > 0) {
+        return adminDb.config;
+      }
+      return {
+        managerTelegram: "bexruz_admin",
+        adminCards: [
+          { number: "8600 4904 1234 5678" },
+          { number: "9860 3501 8899 4433" },
+          { number: "5614 6800 2211 9900" },
+          { number: "9860 1201 4488 6622" }
+        ],
+        packagesData: {
+          s: { name: "Stajyor Flot (S)", price: 0, tasks: 5, days: 30, total: 187500 },
+          i1: { name: "VIP 1 - City Express (Labo)", price: 400000, tasks: 5, days: 30, total: 600000 },
+          i2: { name: "VIP 2 - Porter Hauler", price: 750000, tasks: 10, days: 30, total: 1200000 },
+          i3: { name: "VIP 3 - ZIL Heavy Transporter", price: 2200000, tasks: 25, days: 30, total: 3600000 },
+          i4: { name: "VIP 4 - KAMAZ Neo Freight", price: 5400000, tasks: 40, days: 30, total: 9600000 },
+          i5: { name: "VIP 5 - Continental MAZ Titan", price: 10000000, tasks: 60, days: 30, total: 21000000 }
+        }
+      };
+    }
+    async function saveConfig(c) {
+      adminDb.config = c;
+      localStorage.setItem('bigmaz_config_v2', JSON.stringify(c));
+      try {
+        await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(c)
+        });
+      } catch(e) {}
+    }
+
+    // --- STATS ---
+    function renderStats() {
+      const users = getUsers();
+      const withdrawals = getWithdrawals();
+      const deposits = getDeposits();
+
+      document.getElementById('statTotalUsers').innerText = users.length + " ta";
+      const totalBal = users.reduce((acc, u) => acc + (u.balance || 0), 0);
+      document.getElementById('statTotalBalances').innerText = totalBal.toLocaleString() + " SO'M";
+
+      const pendingWds = withdrawals.filter(w => w.status === 'Kutilmoqda').length;
+      document.getElementById('statPendingWithdrawals').innerText = pendingWds + " ta";
+
+      const pendingDeps = deposits.filter(d => d.status === 'Kutilmoqda').length;
+      document.getElementById('statPendingDeposits').innerText = pendingDeps + " ta";
+    }
+
+    // --- USERS TABLE ---
+    function renderUsersTable() {
+      const tbody = document.getElementById('adminUsersTableBody');
+      tbody.innerHTML = '';
+      const users = getUsers();
+
+      if (users.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px; color:#64748b;">Foydalanuvchilar mavjud emas</td></tr>`;
+        return;
+      }
+
+      users.forEach(u => {
+        const cleanPhone = u.phone.replace(/[^0-9]/g, '').slice(-6);
+        const userReferrals = users.filter(sub => sub.invitedBy && (sub.invitedBy === cleanPhone || sub.invitedBy === u.phone));
+        const refNames = userReferrals.map(r => r.fio || r.phone).join(', ') || '0 kishi';
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><b>${u.fio || 'Foydalanuvchi'}</b></td>
+          <td>${u.phone}</td>
+          <td style="color:#fbbf24; font-family:'JetBrains Mono';">${u.password}</td>
+          <td style="color:#10b981; font-weight:700;">${(u.balance || 0).toLocaleString()} SO'M</td>
+          <td><span style="color:${(u.creditScore || 70) < 70 ? '#ef4444' : '#10b981'}; font-weight:800;">⭐ ${u.creditScore || 70}</span></td>
+          <td style="font-family:'JetBrains Mono';">${u.bankCard || '<span style="color:#64748b;">Yo\'q</span>'}</td>
+          <td style="color:#94a3b8;">${u.invitedBy || 'Yo\'q'}</td>
+          <td style="font-size:0.75rem; color:#38bdf8;" title="${refNames}">${userReferrals.length} ta (${refNames.slice(0, 20)}...)</td>
+          <td><span style="color:#f59e0b; font-weight:700;">${(u.unlockedPkg || 's').toUpperCase()}</span></td>
+          <td style="text-align:right;">
+            <button class="btn-action" onclick="openEditUserModal('${u.phone}')">Tahrirlash ✏️</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function openEditUserModal(phone) {
+      const users = getUsers();
+      const u = users.find(user => user.phone === phone);
+      if (!u) return;
+
+      document.getElementById('editUserOriginalPhone').value = u.phone;
+      document.getElementById('editUserFio').value = u.fio || '';
+      document.getElementById('editUserPhone').value = u.phone;
+      document.getElementById('editUserPassword').value = u.password;
+      document.getElementById('editUserBalance').value = u.balance || 0;
+      document.getElementById('editUserCreditScore').value = u.creditScore || 70;
+      document.getElementById('editUserBankCard').value = u.bankCard || '';
+      document.getElementById('editUserCardHolder').value = u.cardHolder || u.fio || '';
+      document.getElementById('editUserUnlockedPkg').value = u.unlockedPkg || 's';
+
+      document.getElementById('modalEditUser').classList.add('active');
+    }
+    function closeEditUserModal() {
+      document.getElementById('modalEditUser').classList.remove('active');
+    }
+
+    async function saveEditedUserData() {
+      const origPhone = document.getElementById('editUserOriginalPhone').value;
+      const users = getUsers();
+      const u = users.find(user => user.phone === origPhone);
+      if (!u) return;
+
+      u.fio = document.getElementById('editUserFio').value.trim();
+      u.phone = document.getElementById('editUserPhone').value.trim();
+      u.password = document.getElementById('editUserPassword').value.trim();
+      u.balance = parseInt(document.getElementById('editUserBalance').value) || 0;
+      u.creditScore = parseInt(document.getElementById('editUserCreditScore').value) || 70;
+      u.bankCard = document.getElementById('editUserBankCard').value.replace(/\s+/g, '');
+      u.cardHolder = document.getElementById('editUserCardHolder').value.trim();
+      u.unlockedPkg = document.getElementById('editUserUnlockedPkg').value;
+
+      await saveUsers(users);
+      closeEditUserModal();
+      await refreshAdminData();
+      showAdmToast("Foydalanuvchi ma'lumotlari muvaffaqiyatli saqlandi!");
+    }
+
+    // --- WITHDRAWALS TABLE (15% FEE & 48H WINDOW) ---
+    function renderWithdrawalsTable() {
+      const tbody = document.getElementById('adminWithdrawalsTableBody');
+      tbody.innerHTML = '';
+      const withdrawals = getWithdrawals();
+
+      if (withdrawals.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:#64748b;">Pul yechish arizalari yo\'q</td></tr>';
+        return;
+      }
+
+      const now = Date.now();
+      withdrawals.forEach((w, idx) => {
+        let timeLeftText = "Muddati o'tdi";
+        if (w.status === 'Kutilmoqda') {
+          const diffMs = w.expiresAt - now;
+          if (diffMs > 0) {
+            const hrs = Math.floor(diffMs / (1000 * 60 * 60));
+            const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+            timeLeftText = '⏱️ ' + hrs + 's ' + mins + 'd qoldi';
+          }
+        } else {
+          timeLeftText = "-";
+        }
+
+        let actionHtml = '<span style="color:#64748b;">Yakunlangan</span>';
+        if (w.status === 'Kutilmoqda') {
+          actionHtml = '<button class="btn-action green" onclick="approveWithdrawal(' + idx + ')">To\'landi (Tasdiqlash) ✓</button> ' +
+                       '<button class="btn-action red" style="margin-left:6px;" onclick="rejectWithdrawal(' + idx + ')">Bekor qilish (Qaytarish)</button>';
+        }
+
+        let statusColor = '#ef4444';
+        if (w.status === 'Kutilmoqda') statusColor = '#fbbf24';
+        else if (w.status.indexOf('To\'landi') !== -1) statusColor = '#10b981';
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td style="font-family:'JetBrains Mono';">${w.id}</td>
+          <td><b>${w.userFio}</b><br><span style="color:#94a3b8; font-size:0.75rem;">${w.userPhone}</span></td>
+          <td><b style="color:#38bdf8; font-family:'JetBrains Mono';">${w.bankCard}</b><br><span style="color:#94a3b8; font-size:0.75rem;">${w.cardHolder || ''}</span></td>
+          <td>${w.grossAmount.toLocaleString()} SO'M</td>
+          <td style="color:#ef4444;">-${(w.fee || Math.round(w.grossAmount * 0.15)).toLocaleString()} SO'M</td>
+          <td style="color:#10b981; font-weight:800; font-size:1.1rem; font-family:'JetBrains Mono';">+${(w.netAmount || (w.grossAmount - Math.round(w.grossAmount * 0.15))).toLocaleString()} SO'M</td>
+          <td style="color:#fbbf24; font-weight:700;">${timeLeftText}</td>
+          <td><span style="font-weight:700; color:${statusColor};">${w.status}</span></td>
+          <td style="text-align:right;">${actionHtml}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function approveWithdrawal(idx) {
+      const withdrawals = getWithdrawals();
+      withdrawals[idx].status = "To'landi (Muvaffaqiyatli)";
+      saveWithdrawals(withdrawals);
+      refreshAdminData();
+      showAdmToast("To'lov tasdiqlandi!");
+    }
+
+    function rejectWithdrawal(idx) {
+      const withdrawals = getWithdrawals();
+      const w = withdrawals[idx];
+      w.status = "Bekor qilindi (Balansga qaytarildi)";
+      
+      // Refund to user
+      const users = getUsers();
+      const u = users.find(user => user.phone === w.userPhone);
+      if (u) {
+        u.balance += w.grossAmount;
+        saveUsers(users);
+      }
+
+      saveWithdrawals(withdrawals);
+      refreshAdminData();
+      showAdmToast("Ariza bekor qilindi va mablag' foydalanuvchi balansiga qaytarildi!", "#ef4444");
+    }
+
+    // --- DEPOSITS TABLE ---
+    function renderDepositsTable() {
+      const tbody = document.getElementById('adminDepositsTableBody');
+      tbody.innerHTML = '';
+      const deposits = getDeposits();
+
+      if (deposits.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">Kutilayotgan depozitlar yo\'q</td></tr>';
+        return;
+      }
+
+      deposits.forEach((d, idx) => {
+        let actionHtml = '<span style="color:#10b981;">Qo\'shilgan</span>';
+        if (d.status === 'Kutilmoqda') {
+          actionHtml = '<button class="btn-action green" onclick="approveDeposit(' + idx + ')">Balansga Qo\'shish ✓</button>';
+        }
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td style="font-family:'JetBrains Mono';">${d.id}</td>
+          <td><b>${d.userFio}</b><br><span style="color:#94a3b8; font-size:0.75rem;">${d.userPhone}</span></td>
+          <td style="color:#10b981; font-weight:800;">+${d.amount.toLocaleString()} SO'M</td>
+          <td>${d.timestamp}</td>
+          <td style="color:${d.status === 'Kutilmoqda' ? '#fbbf24' : '#10b981'}; font-weight:700;">${d.status}</td>
+          <td style="text-align:right;">${actionHtml}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function approveDeposit(idx) {
+      const deposits = getDeposits();
+      const d = deposits[idx];
+      d.status = "Tasdiqlandi (Balansga qo'shildi)";
+
+      const users = getUsers();
+      const u = users.find(user => user.phone === d.userPhone);
+      if (u) {
+        u.balance += d.amount;
+        saveUsers(users);
+      }
+
+      saveDeposits(deposits);
+      refreshAdminData();
+      showAdmToast(`Foydalanuvchi hisobiga +${d.amount.toLocaleString()} SO'M qo'shildi!`);
+    }
+
+    // --- PACKAGES MODIFIER ---
+    function renderPackagesTable() {
+      const tbody = document.getElementById('adminPackagesTableBody');
+      tbody.innerHTML = '';
+      const cfg = getConfig();
+
+      for (const [k, p] of Object.entries(cfg.packagesData)) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><b>${p.name}</b></td>
+          <td style="color:#fbbf24; font-weight:700;">${p.price.toLocaleString()} SO'M</td>
+          <td>${p.tasks} ta reys</td>
+          <td>${p.days} kun</td>
+          <td style="color:#10b981; font-weight:700;">${p.total.toLocaleString()} SO'M</td>
+          <td style="text-align:right;">
+            <button class="btn-action" onclick="openEditPkgModal('${k}')">Tahrirlash ✏️</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      }
+    }
+
+    function openEditPkgModal(key) {
+      const cfg = getConfig();
+      const p = cfg.packagesData[key];
+      if (!p) return;
+
+      document.getElementById('editPkgKey').value = key;
+      document.getElementById('editPkgName').value = p.name;
+      document.getElementById('editPkgPrice').value = p.price;
+      document.getElementById('editPkgTasks').value = p.tasks;
+      document.getElementById('editPkgDays').value = p.days;
+      document.getElementById('editPkgTotal').value = p.total;
+
+      document.getElementById('modalEditPkg').classList.add('active');
+    }
+    function closeEditPkgModal() {
+      document.getElementById('modalEditPkg').classList.remove('active');
+    }
+
+    async function saveEditedPkgData() {
+      const key = document.getElementById('editPkgKey').value;
+      const cfg = getConfig();
+      const p = cfg.packagesData[key];
+      if (!p) return;
+
+      p.price = parseInt(document.getElementById('editPkgPrice').value) || 0;
+      p.tasks = parseInt(document.getElementById('editPkgTasks').value) || 5;
+      p.days = parseInt(document.getElementById('editPkgDays').value) || 30;
+      p.total = parseInt(document.getElementById('editPkgTotal').value) || 0;
+
+      await saveConfig(cfg);
+      closeEditPkgModal();
+      await refreshAdminData();
+      showAdmToast("VIP Flot parametrlari muvaffaqiyatli yangilandi!");
+    }
+
+    // --- CARDS & SETTINGS ---
+    function loadSettingsInputs() {
+      const cfg = getConfig();
+      if (cfg.adminCards) {
+        document.getElementById('admCardNum1').value = cfg.adminCards[0]?.number || '';
+        document.getElementById('admCardNum2').value = cfg.adminCards[1]?.number || '';
+        document.getElementById('admCardNum3').value = cfg.adminCards[2]?.number || '';
+        document.getElementById('admCardNum4').value = cfg.adminCards[3]?.number || '';
+      }
+      document.getElementById('admManagerTelegramInput').value = cfg.managerTelegram || 'bexruz_admin';
+    }
+
+    async function saveAdminSettings() {
+      const cfg = getConfig();
+      if (!cfg.adminCards) cfg.adminCards = [{}, {}, {}, {}];
+      cfg.adminCards[0].number = document.getElementById('admCardNum1').value.trim();
+      cfg.adminCards[1].number = document.getElementById('admCardNum2').value.trim();
+      cfg.adminCards[2].number = document.getElementById('admCardNum3').value.trim();
+      cfg.adminCards[3].number = document.getElementById('admCardNum4').value.trim();
+
+      cfg.managerTelegram = document.getElementById('admManagerTelegramInput').value.trim().replace('@', '');
+
+      await saveConfig(cfg);
+      showAdmToast("To'lov kartalari va Telegram menejer sozlamasi saqlandi!");
+    }
+  </script>
+</body>
+</html>
