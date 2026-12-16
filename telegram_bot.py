@@ -228,8 +228,7 @@ def handle_update(update):
                 f"👤 Foydalanuvchi: <b>{u_name}</b>\n"
                 f"📱 Telefon: <code>{u_phone}</code>\n"
                 f"💰 <b>Asosiy Balans: {bal:,.0f} SO'M</b>\n"
-                f"📈 Bugungi Daromad: <b>+{today_e:,.0f} SO'M</b>\n\n"
-                f"<i>* Sayt va Admin paneldagi barcha o'zgarishlar bu yerda bir zumda aks etadi.</i>"
+                f"📈 Bugungi Daromad: <b>+{today_e:,.0f} SO'M</b>"
             )
         else:
             bal_text = (
@@ -241,7 +240,7 @@ def handle_update(update):
 
     elif text == '⭐ Kredit Ballim':
         score = live_u.get('creditScore', 70) if live_u else 70
-        status_msg = "✅ Barcha moliyaviy operatsiyalar va pul yechish ruxsat etilgan." if score >= 70 else "⚠️ Kredit ballingiz 70 dan past! Pul yechish bloklangan. Administrator bilan bog'laning."
+        status_msg = "✅ Barcha moliyaviy operatsiyalar va pul yechish ruxsat etilgan." if score >= 70 else "⚠️ Kredit ballingiz 70 dan past! Pul yechish bloklangan. Rasmiy menejer bilan bog'laning."
         cr_text = (
             f"⭐ <b>Kredit Reytingi:</b>\n\n"
             f"Sizning ko'rsatkichingiz: <b>{score} / 100 ball</b>\n"
@@ -277,7 +276,7 @@ def handle_update(update):
                 f"Raqam: <code>{masked}</code>\n"
                 f"Karta Egasi: <b>{holder or live_u.get('fio')}</b>\n"
                 f"Holati: 🔒 <b>Bir marta biriktirilgan va himoyalangan</b>\n\n"
-                f"<i>* Xavfsizlik yuzasidan o'zgartirish faqat administrator orqali bajariladi.</i>"
+                f"<i>* Xavfsizlik yuzasidan o'zgartirish faqat rasmiy menejer orqali bajariladi.</i>"
             )
         else:
             card_text = (

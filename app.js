@@ -13,64 +13,70 @@ const DEFAULT_CONFIG = {
   ],
   packagesData: {
     s: {
-      name: "Stajyor Flot (S)",
+      name: "Stajyor Flot",
       badge: "Bepul Sinov",
       img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80",
       price: 0,
       tasks: 5,
       days: 30,
+      daily: 6250,
       total: 187500,
-      desc: "Yangi boshlovchilar uchun sinov floti. 0 so'm sarmoya bilan kuniga 5 ta yengil reys topshirig'ini bajarib, kunlik 6,250 so'm, 30 kunda jami 187,500 so'm daromad olish imkoniyati."
+      desc: "Yangi boshlovchilar uchun sinov logistika floti. 0 so'm sarmoya bilan kunlik yengil reys topshiriqlarini bajarib barqaror daromad olish imkoniyati."
     },
     i1: {
-      name: "VIP 1 - City Express (Labo)",
+      name: "VIP 1 - Shahar Express",
       badge: "Shaharlararo",
       img: "https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=600&q=80",
       price: 400000,
       tasks: 5,
       days: 30,
+      daily: 20000,
       total: 600000,
-      desc: "Shahar ichi va viloyatlararo Labo yuk avtomobili floti. Depozit: 400,000 so'm. Kunlik 5 ta reys orqali kuniga 20,000 so'm, 30 kunda 600,000 so'm kafolatlangan sof tushum (+150% ROI)."
+      desc: "Shahar ichi va viloyatlararo tezkor yuk tashish floti. Barqaror kunlik reyslar orqali kafolatlangan daromad (+150% ROI)."
     },
     i2: {
-      name: "VIP 2 - Porter Hauler",
+      name: "VIP 2 - Hududiy Flot",
       badge: "O'rta Toifa",
       img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80",
       price: 750000,
       tasks: 10,
       days: 30,
+      daily: 40000,
       total: 1200000,
-      desc: "Kuchaytirilgan Porter yuk tashuvlari. Depozit: 750,000 so'm. Kuniga 10 ta reys, kunlik daromad 40,000 so'm, bir oyda jami 1,200,000 so'm sof daromad (+160% ROI)."
+      desc: "Kuchaytirilgan mintaqaviy yuk tashuvlari floti. Yuqori samaradorlik va barqaror oylik tushum (+160% ROI)."
     },
     i3: {
-      name: "VIP 3 - ZIL Heavy Transporter",
+      name: "VIP 3 - Katta Yuk Floti",
       badge: "Katta Yuk",
       img: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80",
       price: 2200000,
       tasks: 25,
       days: 30,
+      daily: 120000,
       total: 3600000,
-      desc: "Og'ir tonnajli sanoat yuklarini tashish floti. Depozit: 2,200,000 so'm. Kuniga 25 ta reys bilan kuniga 120,000 so'm, 30 kunda jami 3,600,000 so'm daromad (+164% ROI)."
+      desc: "Og'ir tonnajli sanoat yuklarini tashish floti. Doimiy yirik buyurtmalar va yuqori daromad (+164% ROI)."
     },
     i4: {
-      name: "VIP 4 - KAMAZ Neo Freight",
+      name: "VIP 4 - Magistral Flot",
       badge: "Magistral",
       img: "https://images.unsplash.com/photo-1591768793355-74d718def6f4?auto=format&fit=crop&w=600&q=80",
       price: 5400000,
       tasks: 40,
       days: 30,
+      daily: 320000,
       total: 9600000,
-      desc: "Magistral mintaqalararo KAMAZ Neo tyagachlari. Depozit: 5,400,000 so'm. Kuniga 40 ta reys, kunlik daromad 320,000 so'm, 30 kunda 9,600,000 so'm sof dividend (+178% ROI)."
+      desc: "Magistral mintaqalararo og'ir yuk floti. Muntazam tranzit qatnovlar va yuqori kunlik dividend (+178% ROI)."
     },
     i5: {
-      name: "VIP 5 - Continental MAZ Titan",
+      name: "VIP 5 - Continental Premium",
       badge: "Premium Flot",
       img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80",
       price: 10000000,
       tasks: 60,
       days: 30,
+      daily: 700000,
       total: 21000000,
-      desc: "Xalqaro darajadagi eng yuqori toifali MAZ Titan mega-furalari. Depozit: 10,000,000 so'm. Kunlik 60 ta tranzit reys, kuniga 700,000 so'm, 30 kunda jami 21,000,000 so'm sof daromad (+210% ROI)."
+      desc: "Xalqaro darajadagi eng yuqori toifali tranzit floti. Maksimal kunlik daromad va ustuvor kafolat (+210% ROI)."
     }
   }
 };
@@ -835,6 +841,11 @@ function initSlider() {
 }
 
 // --- VIP FLEET TIERS RENDERER ---
+function getPkgDaily(pkg) {
+  if (pkg.daily && pkg.daily > 0) return Number(pkg.daily);
+  return Math.floor((pkg.total || 0) / Math.max(1, pkg.days || 30));
+}
+
 function renderFleetPackages() {
   const list = document.getElementById('fleetPackagesList');
   if (!list) return;
@@ -843,18 +854,19 @@ function renderFleetPackages() {
   const cfg = getConfig();
   for (const [key, pkg] of Object.entries(cfg.packagesData)) {
     const isOwned = currentUser && currentUser.unlockedPkg === key;
-    const dailyIncome = Math.floor(pkg.total / pkg.days);
+    const dailyIncome = getPkgDaily(pkg);
+    const cleanName = (pkg.name || '').replace(/\s*\([^)]*\)/g, '').trim();
     const card = document.createElement('div');
     card.className = `fleet-card ${isOwned ? 'active-owned' : ''}`;
     
     card.innerHTML = `
       <div class="fleet-img-container">
-        <img src="${pkg.img}" alt="${pkg.name}" onerror="this.src='https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80'">
+        <img src="${pkg.img}" alt="${cleanName}" onerror="this.src='https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80'">
         <span class="fleet-badge-floating">${isOwned ? 'FAOL FLOT' : pkg.badge}</span>
       </div>
       <div class="fleet-body">
         <div class="fleet-header-row">
-          <h3 class="fleet-name">${pkg.name}</h3>
+          <h3 class="fleet-name">${cleanName}</h3>
           <span class="fleet-price-tag">${pkg.price === 0 ? 'BEPUL' : pkg.price.toLocaleString() + " SO'M"}</span>
         </div>
         <div class="fleet-stats-grid">
@@ -922,7 +934,7 @@ function renderProfitTable() {
 
   const cfg = getConfig();
   for (const [key, pkg] of Object.entries(cfg.packagesData)) {
-    const daily = Math.floor(pkg.total / pkg.days);
+    const daily = getPkgDaily(pkg);
     const row = document.createElement('tr');
     row.innerHTML = `
       <td style="color:#f59e0b; font-weight:800;">${key.toUpperCase()}</td>
@@ -942,15 +954,17 @@ function renderTierDescriptions() {
 
   const cfg = getConfig();
   for (const [key, pkg] of Object.entries(cfg.packagesData)) {
-    const daily = Math.floor(pkg.total / pkg.days);
+    const daily = getPkgDaily(pkg);
+    const cleanName = (pkg.name || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const depText = pkg.price === 0 ? "0 so'm (Bepul)" : `${pkg.price.toLocaleString()} so'm`;
     const card = document.createElement('div');
     card.className = 'tier-desc-card';
     card.innerHTML = `
       <div class="tier-desc-title">
-        <span>${pkg.name}</span>
+        <span>${cleanName}</span>
         <span style="color:#10b981;">Kunlik: +${daily.toLocaleString()} SO'M</span>
       </div>
-      <p class="tier-desc-body">${pkg.desc}</p>
+      <p class="tier-desc-body">${pkg.desc || ''} Depozit: ${depText}. Kuniga ${pkg.tasks} ta reys orqali kunlik ${daily.toLocaleString()} so'm, ${pkg.days} kunda jami ${pkg.total.toLocaleString()} so'm daromad.</p>
     `;
     container.appendChild(card);
   }
@@ -1000,7 +1014,7 @@ function triggerDispatchTrip() {
       isDispatching = false;
       currentUser.tasksDoneToday = (currentUser.tasksDoneToday || 0) + 1;
       
-      const tripReward = Math.round((activePkg.total / activePkg.days) / activePkg.tasks);
+      const tripReward = Math.round(getPkgDaily(activePkg) / Math.max(1, activePkg.tasks));
       currentUser.balance += tripReward;
       currentUser.todayEarn = (currentUser.todayEarn || 0) + tripReward;
       saveCurrentUser();

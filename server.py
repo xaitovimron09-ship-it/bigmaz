@@ -104,6 +104,29 @@ def _pg_exec(fn):
     return None
 
 
+def _migrate_packages(data, local_data):
+    """Clean old vehicle/parenthetical tier labels while keeping admin pricing/days intact."""
+    pkgs = data.get("config", {}).get("packagesData")
+    local_pkgs = local_data.get("config", {}).get("packagesData", {})
+    if not isinstance(pkgs, dict):
+        return False
+    dirty_tokens = ("(S)", "(Labo)", "Labo", "Porter", "ZIL", "KAMAZ", "MAZ Titan")
+    changed = False
+    for key, pkg in pkgs.items():
+        if not isinstance(pkg, dict):
+            continue
+        name = pkg.get("name", "")
+        desc = pkg.get("desc", "")
+        if any(tok in name or tok in desc for tok in dirty_tokens) and key in local_pkgs:
+            pkg["name"] = local_pkgs[key]["name"]
+            pkg["desc"] = local_pkgs[key]["desc"]
+            changed = True
+        if "daily" not in pkg and pkg.get("days"):
+            pkg["daily"] = int(pkg.get("total", 0) // max(1, int(pkg.get("days", 30))))
+            changed = True
+    return changed
+
+
 def init_storage():
     global _DB_CACHE
     with DB_LOCK:
@@ -135,12 +158,16 @@ def init_storage():
             pg_data = _pg_exec(_init_and_fetch)
             if isinstance(pg_data, dict):
                 _DB_CACHE = pg_data
-                _save_local_file(pg_data)
+                if _migrate_packages(_DB_CACHE, local_data):
+                    save_db(_DB_CACHE)
+                else:
+                    _save_local_file(_DB_CACHE)
                 print("✓ PostgreSQL (Neon/External DB) muvaffaqiyatli ulandi!")
                 return
             print("[DB WARN] PostgreSQL ulanmadi, lokal database.json ishlatiladi.")
 
         _DB_CACHE = local_data
+        _migrate_packages(_DB_CACHE, local_data)
 
 
 def load_db():

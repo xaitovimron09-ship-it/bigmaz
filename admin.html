@@ -455,6 +455,7 @@
               <th>Narx (SO'M)</th>
               <th>Kunlik Reyslar</th>
               <th>Muddati (Kun)</th>
+              <th>Kunlik Daromad (SO'M)</th>
               <th>Jami Daromad (SO'M)</th>
               <th style="text-align: right;">Amal</th>
             </tr>
@@ -553,12 +554,12 @@
       <div class="form-group">
         <label class="form-label">Faol VIP Flot:</label>
         <select id="editUserUnlockedPkg" class="input-control">
-          <option value="s">Stajyor Flot (S)</option>
-          <option value="i1">VIP 1 (Labo)</option>
-          <option value="i2">VIP 2 (Porter)</option>
-          <option value="i3">VIP 3 (ZIL)</option>
-          <option value="i4">VIP 4 (KAMAZ Neo)</option>
-          <option value="i5">VIP 5 (MAZ Titan)</option>
+          <option value="s">Stajyor Flot</option>
+          <option value="i1">VIP 1 - Shahar Express</option>
+          <option value="i2">VIP 2 - Hududiy Flot</option>
+          <option value="i3">VIP 3 - Katta Yuk Floti</option>
+          <option value="i4">VIP 4 - Magistral Flot</option>
+          <option value="i5">VIP 5 - Continental Premium</option>
         </select>
       </div>
 
@@ -578,7 +579,7 @@
 
       <div class="form-group">
         <label class="form-label">Paket Nomi:</label>
-        <input type="text" id="editPkgName" class="input-control" readonly>
+        <input type="text" id="editPkgName" class="input-control">
       </div>
 
       <div class="form-group">
@@ -593,12 +594,17 @@
 
       <div class="form-group">
         <label class="form-label">Amal Qilish Muddati (Kun):</label>
-        <input type="number" id="editPkgDays" class="input-control">
+        <input type="number" id="editPkgDays" class="input-control" oninput="syncPkgFromDaily()">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Kunlik Daromad (SO'M):</label>
+        <input type="number" id="editPkgDaily" class="input-control" oninput="syncPkgFromDaily()">
       </div>
 
       <div class="form-group">
         <label class="form-label">Jami Kafolatlangan Daromad (SO'M):</label>
-        <input type="number" id="editPkgTotal" class="input-control">
+        <input type="number" id="editPkgTotal" class="input-control" oninput="syncPkgFromTotal()">
       </div>
 
       <div style="display: flex; gap: 10px; margin-top: 20px;">
@@ -769,12 +775,12 @@
           { number: "9860 1201 4488 6622" }
         ],
         packagesData: {
-          s: { name: "Stajyor Flot (S)", price: 0, tasks: 5, days: 30, total: 187500 },
-          i1: { name: "VIP 1 - City Express (Labo)", price: 400000, tasks: 5, days: 30, total: 600000 },
-          i2: { name: "VIP 2 - Porter Hauler", price: 750000, tasks: 10, days: 30, total: 1200000 },
-          i3: { name: "VIP 3 - ZIL Heavy Transporter", price: 2200000, tasks: 25, days: 30, total: 3600000 },
-          i4: { name: "VIP 4 - KAMAZ Neo Freight", price: 5400000, tasks: 40, days: 30, total: 9600000 },
-          i5: { name: "VIP 5 - Continental MAZ Titan", price: 10000000, tasks: 60, days: 30, total: 21000000 }
+          s: { name: "Stajyor Flot", price: 0, tasks: 5, days: 30, daily: 6250, total: 187500 },
+          i1: { name: "VIP 1 - Shahar Express", price: 400000, tasks: 5, days: 30, daily: 20000, total: 600000 },
+          i2: { name: "VIP 2 - Hududiy Flot", price: 750000, tasks: 10, days: 30, daily: 40000, total: 1200000 },
+          i3: { name: "VIP 3 - Katta Yuk Floti", price: 2200000, tasks: 25, days: 30, daily: 120000, total: 3600000 },
+          i4: { name: "VIP 4 - Magistral Flot", price: 5400000, tasks: 40, days: 30, daily: 320000, total: 9600000 },
+          i5: { name: "VIP 5 - Continental Premium", price: 10000000, tasks: 60, days: 30, daily: 700000, total: 21000000 }
         }
       };
     }
@@ -1009,18 +1015,25 @@
     }
 
     // --- PACKAGES MODIFIER ---
+    function getPkgDaily(p) {
+      if (p.daily && p.daily > 0) return Number(p.daily);
+      return Math.floor((p.total || 0) / Math.max(1, p.days || 30));
+    }
+
     function renderPackagesTable() {
       const tbody = document.getElementById('adminPackagesTableBody');
       tbody.innerHTML = '';
       const cfg = getConfig();
 
       for (const [k, p] of Object.entries(cfg.packagesData)) {
+        const daily = getPkgDaily(p);
         const row = document.createElement('tr');
         row.innerHTML = `
           <td><b>${p.name}</b></td>
           <td style="color:#fbbf24; font-weight:700;">${p.price.toLocaleString()} SO'M</td>
           <td>${p.tasks} ta reys</td>
           <td>${p.days} kun</td>
+          <td style="color:#38bdf8; font-weight:700;">+${daily.toLocaleString()} SO'M</td>
           <td style="color:#10b981; font-weight:700;">${p.total.toLocaleString()} SO'M</td>
           <td style="text-align:right;">
             <button class="btn-action" onclick="openEditPkgModal('${k}')">Tahrirlash ✏️</button>
@@ -1040,9 +1053,20 @@
       document.getElementById('editPkgPrice').value = p.price;
       document.getElementById('editPkgTasks').value = p.tasks;
       document.getElementById('editPkgDays').value = p.days;
+      document.getElementById('editPkgDaily').value = getPkgDaily(p);
       document.getElementById('editPkgTotal').value = p.total;
 
       document.getElementById('modalEditPkg').classList.add('active');
+    }
+    function syncPkgFromDaily() {
+      const days = Math.max(1, parseInt(document.getElementById('editPkgDays').value) || 1);
+      const daily = parseInt(document.getElementById('editPkgDaily').value) || 0;
+      document.getElementById('editPkgTotal').value = daily * days;
+    }
+    function syncPkgFromTotal() {
+      const days = Math.max(1, parseInt(document.getElementById('editPkgDays').value) || 1);
+      const total = parseInt(document.getElementById('editPkgTotal').value) || 0;
+      document.getElementById('editPkgDaily').value = Math.round(total / days);
     }
     function closeEditPkgModal() {
       document.getElementById('modalEditPkg').classList.remove('active');
@@ -1054,10 +1078,12 @@
       const p = cfg.packagesData[key];
       if (!p) return;
 
+      p.name = document.getElementById('editPkgName').value.trim() || p.name;
       p.price = parseInt(document.getElementById('editPkgPrice').value) || 0;
       p.tasks = parseInt(document.getElementById('editPkgTasks').value) || 5;
-      p.days = parseInt(document.getElementById('editPkgDays').value) || 30;
-      p.total = parseInt(document.getElementById('editPkgTotal').value) || 0;
+      p.days = Math.max(1, parseInt(document.getElementById('editPkgDays').value) || 30);
+      p.daily = parseInt(document.getElementById('editPkgDaily').value) || 0;
+      p.total = parseInt(document.getElementById('editPkgTotal').value) || (p.daily * p.days);
 
       await saveConfig(cfg);
       closeEditPkgModal();
