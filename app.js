@@ -181,7 +181,8 @@ const I18N = {
     min_wit_err: "Minimal yechish summasi: 50,000 SO'M",
     insufficient_funds: "Hisobingizda mablag' yetarli emas!",
     wit_success: "Arizangiz qabul qilindi! 48 soat ichida ko'rib chiqiladi va bank kartangizga o'tkaziladi.",
-    dep_success: "To'lov cheki qabul qilindi! Administrator tomonidan tasdiqlanishini kuting."
+    dep_success: "To'lov cheki qabul qilindi! Administrator tomonidan tasdiqlanishini kuting.",
+    btn_download_app: "Ilovani Yuklab Olish (Android / iOS)"
   },
   ru: {
     nav_home: "Главная",
@@ -218,7 +219,8 @@ const I18N = {
     min_wit_err: "Минимальная сумма вывода: 50 000 сум",
     insufficient_funds: "Недостаточно средств на балансе!",
     wit_success: "Заявка принята! Обработка займет до 48 часов, средства поступят на вашу карту.",
-    dep_success: "Чек об оплате принят! Ожидайте подтверждения администратором."
+    dep_success: "Чек об оплате принят! Ожидайте подтверждения администратором.",
+    btn_download_app: "Скачать приложение (Android / iOS)"
   },
   en: {
     nav_home: "Home",
@@ -255,7 +257,8 @@ const I18N = {
     min_wit_err: "Minimum withdrawal amount is 50,000 SO'M",
     insufficient_funds: "Insufficient wallet balance!",
     wit_success: "Withdrawal request submitted! Processing within 48 hours to your bank card.",
-    dep_success: "Payment receipt received! Waiting for admin authorization."
+    dep_success: "Payment receipt received! Waiting for admin authorization.",
+    btn_download_app: "Download Mobile App (Android / iOS)"
   }
 };
 
@@ -1350,4 +1353,52 @@ function toggleDeviceFrameView() {
     frame.classList.add('expanded');
     if (btn) btn.innerText = "Mobil rejim";
   }
+}
+
+// --- MOBILE APP DOWNLOAD & PWA INSTALL ---
+let deferredInstallPrompt = null;
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+function openDownloadAppModal() {
+  const modal = document.getElementById('modalDownloadApp');
+  if (modal) modal.classList.add('active');
+}
+
+function closeDownloadAppModal() {
+  const modal = document.getElementById('modalDownloadApp');
+  if (modal) modal.classList.remove('active');
+}
+
+async function triggerPwaInstall() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (outcome === 'accepted') {
+      showToast("bigMAZ PRO ilovasi telefoningizga o'rnatilmoqda!", "success");
+      closeDownloadAppModal();
+    }
+    return;
+  }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (isIOS) {
+    showToast("Safari pastki menyusidan 'Ulashish (⬆️)' -> 'Bosh ekranga qo'shish' ni tanlang.", "warning");
+  } else {
+    showToast("Brauzer menyusidan (⋮) 'Ilovani o'rnatish' tugmasini bosing yoki .APK yuklab oling.", "warning");
+  }
+}
+
+function downloadAndroidApk() {
+  showToast("Android APK fayli yuklab olinmoqda...", "success");
+  window.location.href = '/download/bigMAZ-PRO.apk';
 }

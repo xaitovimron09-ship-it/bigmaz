@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>bigMAZ PRO Enterprise | Xalqaro Logistika va Daromad Platformasi</title>
+  <meta name="theme-color" content="#0d1322">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="bigMAZ PRO">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
   
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -582,6 +589,18 @@
               <span>✈️</span>
             </div>
 
+            <div class="menu-link-row" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3);" onclick="openDownloadAppModal()">
+              <div class="menu-link-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span style="color: #fbbf24; font-weight: 700;" data-i18n="btn_download_app">Ilovani Yuklab Olish (Android / iOS)</span>
+              </div>
+              <span>📲</span>
+            </div>
+
             <div class="menu-link-row" style="color: #ef4444;" onclick="handleLogout()">
               <div class="menu-link-left">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
@@ -785,6 +804,37 @@
       </div>
 
       <button class="btn-primary" onclick="processWithdrawSubmit()">Arizani Yuborish</button>
+    </div>
+  </div>
+
+  <!-- Modal: Download Mobile App (APK + PWA) -->
+  <div class="modal-overlay" id="modalDownloadApp">
+    <div class="modal-sheet">
+      <div class="modal-header-row">
+        <h3 class="modal-title">📲 bigMAZ PRO Mobil Ilovasi</h3>
+        <button class="btn-close-modal" onclick="closeDownloadAppModal()">✕</button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-glass); border-radius: 14px; padding: 14px; margin-bottom: 16px;">
+        <img src="icon-192.png" alt="bigMAZ PRO" style="width: 56px; height: 56px; border-radius: 14px; border: 1.5px solid var(--accent-gold);">
+        <div>
+          <div style="font-size: 1rem; font-weight: 800; color: #fff;">bigMAZ PRO Enterprise</div>
+          <div style="font-size: 0.75rem; color: #94a3b8;">Rasmiy mobil ilova • Tezkor kirish va qulay interfeys</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="margin-bottom: 10px;" onclick="downloadAndroidApk()">
+        🤖 Android Ilovani Yuklab Olish (.APK)
+      </button>
+
+      <button class="btn-primary" style="background: linear-gradient(135deg, #06b6d4, #2563eb); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35); margin-bottom: 14px;" onclick="triggerPwaInstall()">
+        ⚡ Telefonga Tezkor O'rnatish (Android / iPhone)
+      </button>
+
+      <div id="pwaManualGuideBox" style="background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px; font-size: 0.76rem; color: #cbd5e1; line-height: 1.55;">
+        <b>iPhone (Safari) uchun:</b> Pastdagi <b>Ulashish (⬆️)</b> tugmasini bosing -> <b>"Bosh ekranga qo'shish" (Add to Home Screen)</b> ni tanlang.<br>
+        <b>Android (Chrome) uchun:</b> Yuqori o'ngdagi <b>⋮</b> menyu -> <b>"Ilovani o'rnatish"</b> ni bosing yoki yuqoridagi <b>.APK</b> faylni yuklab oling.
+      </div>
     </div>
   </div>
 

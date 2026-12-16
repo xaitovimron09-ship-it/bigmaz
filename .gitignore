@@ -3,3 +3,6 @@ __pycache__/
 *.pyo
 .DS_Store
 database.json.tmp
+android-app/.gradle/
+android-app/app/build/
+android-app/local.properties
