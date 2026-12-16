@@ -105,12 +105,14 @@ def _pg_exec(fn):
 
 
 def _migrate_packages(data, local_data):
-    """Clean old vehicle/parenthetical tier labels while keeping admin pricing/days intact."""
+    """Clean old vehicle/parenthetical tier labels and migrate tiers to 365 days once."""
     pkgs = data.get("config", {}).get("packagesData")
     local_pkgs = local_data.get("config", {}).get("packagesData", {})
     if not isinstance(pkgs, dict):
         return False
     dirty_tokens = ("(S)", "(Labo)", "Labo", "Porter", "ZIL", "KAMAZ", "MAZ Titan")
+    migrations = data.setdefault("migrations", {})
+    migrate_365 = not migrations.get("days_365_done", False)
     changed = False
     for key, pkg in pkgs.items():
         if not isinstance(pkg, dict):
@@ -124,6 +126,15 @@ def _migrate_packages(data, local_data):
         if "daily" not in pkg and pkg.get("days"):
             pkg["daily"] = int(pkg.get("total", 0) // max(1, int(pkg.get("days", 30))))
             changed = True
+        if migrate_365 and int(pkg.get("days", 0)) != 365:
+            daily_val = int(pkg.get("daily") or (pkg.get("total", 0) // max(1, int(pkg.get("days", 30)))))
+            pkg["days"] = 365
+            pkg["daily"] = daily_val
+            pkg["total"] = daily_val * 365
+            changed = True
+    if migrate_365:
+        migrations["days_365_done"] = True
+        changed = True
     return changed
 
 

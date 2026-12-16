@@ -18,9 +18,9 @@ const DEFAULT_CONFIG = {
       img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80",
       price: 0,
       tasks: 5,
-      days: 30,
+      days: 365,
       daily: 6250,
-      total: 187500,
+      total: 2281250,
       desc: "Yangi boshlovchilar uchun sinov logistika floti. 0 so'm sarmoya bilan kunlik yengil reys topshiriqlarini bajarib barqaror daromad olish imkoniyati."
     },
     i1: {
@@ -29,10 +29,10 @@ const DEFAULT_CONFIG = {
       img: "https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=600&q=80",
       price: 400000,
       tasks: 5,
-      days: 30,
+      days: 365,
       daily: 20000,
-      total: 600000,
-      desc: "Shahar ichi va viloyatlararo tezkor yuk tashish floti. Barqaror kunlik reyslar orqali kafolatlangan daromad (+150% ROI)."
+      total: 7300000,
+      desc: "Shahar ichi va viloyatlararo tezkor yuk tashish floti. Barqaror kunlik reyslar orqali 1 yillik kafolatlangan daromad."
     },
     i2: {
       name: "VIP 2 - Hududiy Flot",
@@ -40,10 +40,10 @@ const DEFAULT_CONFIG = {
       img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80",
       price: 750000,
       tasks: 10,
-      days: 30,
+      days: 365,
       daily: 40000,
-      total: 1200000,
-      desc: "Kuchaytirilgan mintaqaviy yuk tashuvlari floti. Yuqori samaradorlik va barqaror oylik tushum (+160% ROI)."
+      total: 14600000,
+      desc: "Kuchaytirilgan mintaqaviy yuk tashuvlari floti. Yuqori samaradorlik va barqaror 1 yillik tushum."
     },
     i3: {
       name: "VIP 3 - Katta Yuk Floti",
@@ -51,10 +51,10 @@ const DEFAULT_CONFIG = {
       img: "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80",
       price: 2200000,
       tasks: 25,
-      days: 30,
+      days: 365,
       daily: 120000,
-      total: 3600000,
-      desc: "Og'ir tonnajli sanoat yuklarini tashish floti. Doimiy yirik buyurtmalar va yuqori daromad (+164% ROI)."
+      total: 43800000,
+      desc: "Og'ir tonnajli sanoat yuklarini tashish floti. Doimiy yirik buyurtmalar va 1 yil davomida yuqori daromad."
     },
     i4: {
       name: "VIP 4 - Magistral Flot",
@@ -62,10 +62,10 @@ const DEFAULT_CONFIG = {
       img: "https://images.unsplash.com/photo-1591768793355-74d718def6f4?auto=format&fit=crop&w=600&q=80",
       price: 5400000,
       tasks: 40,
-      days: 30,
+      days: 365,
       daily: 320000,
-      total: 9600000,
-      desc: "Magistral mintaqalararo og'ir yuk floti. Muntazam tranzit qatnovlar va yuqori kunlik dividend (+178% ROI)."
+      total: 116800000,
+      desc: "Magistral mintaqalararo og'ir yuk floti. Muntazam tranzit qatnovlar va yillik yuqori kunlik dividend."
     },
     i5: {
       name: "VIP 5 - Continental Premium",
@@ -73,10 +73,10 @@ const DEFAULT_CONFIG = {
       img: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80",
       price: 10000000,
       tasks: 60,
-      days: 30,
+      days: 365,
       daily: 700000,
-      total: 21000000,
-      desc: "Xalqaro darajadagi eng yuqori toifali tranzit floti. Maksimal kunlik daromad va ustuvor kafolat (+210% ROI)."
+      total: 255500000,
+      desc: "Xalqaro darajadagi eng yuqori toifali tranzit floti. 1 yil davomida maksimal kunlik daromad va ustuvor kafolat."
     }
   }
 };
@@ -178,9 +178,9 @@ const I18N = {
     card_locked_note: "⚠️ Bank kartasi faqat 1 marta biriktiriladi. Tahrirlash faqat administrator orqali amalga oshiriladi.",
     card_not_linked_err: "Pul yechishdan oldin profilingizda bank kartangizni biriktiring!",
     credit_low_err: "Kredit ballingiz 70 dan past! Pul yechish bloklangan. Administrator bilan bog'laning.",
-    min_wit_err: "Minimal yechish summasi: 50,000 SO'M",
+    min_wit_err: "Minimal yechish summasi: 70,000 SO'M",
     insufficient_funds: "Hisobingizda mablag' yetarli emas!",
-    wit_success: "Arizangiz qabul qilindi! 48 soat ichida ko'rib chiqiladi va bank kartangizga o'tkaziladi.",
+    wit_success: "Admin so'rovingizni tekshirib, uzog'i 48 soat ichida to'lovingizni tasdiqlab beradi.",
     dep_success: "To'lov cheki qabul qilindi! Administrator tomonidan tasdiqlanishini kuting.",
     btn_download_app: "Ilovani Yuklab Olish (Android / iOS)"
   },
@@ -216,9 +216,9 @@ const I18N = {
     card_locked_note: "⚠️ Банковская карта привязывается только 1 раз. Изменение возможно только через администратора.",
     card_not_linked_err: "Привяжите банковскую карту в профиле перед выводом средств!",
     credit_low_err: "Ваш кредитный балл ниже 70! Вывод заблокирован. Свяжитесь с администратором.",
-    min_wit_err: "Минимальная сумма вывода: 50 000 сум",
+    min_wit_err: "Минимальная сумма вывода: 70 000 сум",
     insufficient_funds: "Недостаточно средств на балансе!",
-    wit_success: "Заявка принята! Обработка займет до 48 часов, средства поступят на вашу карту.",
+    wit_success: "Админ проверит вашу заявку и подтвердит выплату в течение 48 часов.",
     dep_success: "Чек об оплате принят! Ожидайте подтверждения администратором.",
     btn_download_app: "Скачать приложение (Android / iOS)"
   },
@@ -254,9 +254,9 @@ const I18N = {
     card_locked_note: "⚠️ Bank card is linked only once. Changes are strictly restricted to admin authority.",
     card_not_linked_err: "Please link your payout bank card in your profile first!",
     credit_low_err: "Your credit score is below 70! Withdrawal blocked. Contact administrator.",
-    min_wit_err: "Minimum withdrawal amount is 50,000 SO'M",
+    min_wit_err: "Minimum withdrawal amount is 70,000 SO'M",
     insufficient_funds: "Insufficient wallet balance!",
-    wit_success: "Withdrawal request submitted! Processing within 48 hours to your bank card.",
+    wit_success: "Admin will review your request and approve your payment within 48 hours.",
     dep_success: "Payment receipt received! Waiting for admin authorization.",
     btn_download_app: "Download Mobile App (Android / iOS)"
   }
@@ -1235,8 +1235,8 @@ function processWithdrawSubmit() {
     showToast("Kredit ballingiz 70 dan past. To'lov bloklangan!", "error");
     return;
   }
-  if (!amt || amt < 50000) {
-    showToast("Minimal yechish summasi: 50,000 SO'M!", "error");
+  if (!amt || amt < 70000) {
+    showToast("Minimal yechish summasi: 70,000 SO'M!", "error");
     return;
   }
   if (amt > currentUser.balance) {
@@ -1285,7 +1285,7 @@ function processWithdrawSubmit() {
   closeWithdrawModal();
   updateAccountUI();
 
-  showToast("✅ Arizangiz qabul qilindi! 48 soat ichida arizangiz ko'rib chiqiladi va buxgalteriya tomonidan sizga sof daromadingiz bank kartangizga o'tkazib beriladi.", "success");
+  showToast("✅ Admin so'rovingizni tekshirib, uzog'i 48 soat ichida to'lovingizni tasdiqlab beradi.", "success");
 }
 
 // 48-Hour Auto-Refund Check
