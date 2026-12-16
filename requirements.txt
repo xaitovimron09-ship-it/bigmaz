@@ -1,1 +1,1 @@
-# No external dependencies required (Python standard library only)
+pg8000>=1.31.2

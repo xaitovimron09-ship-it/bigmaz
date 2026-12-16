@@ -52,6 +52,9 @@ def get_site_url(db=None):
     env_url = os.environ.get("SITE_URL", "").strip()
     if env_url:
         return env_url
+    render_url = os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+    if render_url:
+        return render_url
     railway_domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip()
     if railway_domain:
         return f"https://{railway_domain}"
@@ -59,7 +62,7 @@ def get_site_url(db=None):
         cfg_url = db.get("config", {}).get("siteUrl", "").strip()
         if cfg_url:
             return cfg_url
-    return "https://asylum-tan-bennett-cinema.trycloudflare.com"
+    return "https://bigmaz.onrender.com"
 
 
 def call_api(method, params=None):

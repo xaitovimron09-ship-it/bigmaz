@@ -3,50 +3,175 @@
 bigMAZ PRO Enterprise - Unified High-Speed Web, API & Telegram Bot Server
 Serves static web files + REST API for real-time synchronization
 between Website, Admin Panel, and Telegram Bot.
+Supports permanent PostgreSQL storage (via DATABASE_URL) with local database.json fallback.
 """
 
 import os
 import sys
 import json
-import time
 import re
+import ssl
+import copy
 import threading
 import importlib.util
 from datetime import datetime
+from urllib.parse import urlparse, unquote, parse_qs
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 PORT = int(os.environ.get("PORT", 8080))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(BASE_DIR, "database.json")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DB_LOCK = threading.RLock()
+
+_DB_CACHE = None
+_PG_CONN = None
+
+
+def _default_db():
+    return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
+
+
+def _load_local_file():
+    if not os.path.exists(DB_FILE):
+        return _default_db()
+    try:
+        with open(DB_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if isinstance(data, dict):
+                return data
+    except Exception as e:
+        print(f"[DB ERROR] local load: {e}")
+    return _default_db()
+
+
+def _save_local_file(data):
+    try:
+        tmp_file = DB_FILE + ".tmp"
+        with open(tmp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(tmp_file, DB_FILE)
+        return True
+    except Exception as e:
+        print(f"[DB ERROR] local save: {e}")
+        return False
+
+
+def _get_pg_conn():
+    global _PG_CONN
+    if not DATABASE_URL:
+        return None
+    if _PG_CONN is not None:
+        return _PG_CONN
+
+    import pg8000.native
+    parsed = urlparse(DATABASE_URL)
+    qs = parse_qs(parsed.query)
+    ssl_mode = (qs.get("sslmode", ["require"])[0] or "require").lower()
+    ssl_ctx = False if ssl_mode == "disable" else ssl.create_default_context()
+
+    _PG_CONN = pg8000.native.Connection(
+        user=unquote(parsed.username or ""),
+        password=unquote(parsed.password or ""),
+        host=parsed.hostname or "localhost",
+        port=parsed.port or 5432,
+        database=(parsed.path or "/neondb").lstrip("/"),
+        ssl_context=ssl_ctx,
+        timeout=15
+    )
+    return _PG_CONN
+
+
+def _pg_exec(fn):
+    """Execute a pg8000 operation with automatic reconnect on stale/closed sockets."""
+    global _PG_CONN
+    last_err = None
+    for attempt in range(2):
+        try:
+            conn = _get_pg_conn()
+            if conn is None:
+                return None
+            return fn(conn)
+        except Exception as e:
+            last_err = e
+            try:
+                if _PG_CONN is not None:
+                    _PG_CONN.close()
+            except Exception:
+                pass
+            _PG_CONN = None
+    print(f"[PG ERROR] {last_err}")
+    return None
+
+
+def init_storage():
+    global _DB_CACHE
+    with DB_LOCK:
+        local_data = _load_local_file()
+        if DATABASE_URL:
+            def _init_and_fetch(conn):
+                conn.run(
+                    """
+                    CREATE TABLE IF NOT EXISTS bigmaz_store (
+                        id INTEGER PRIMARY KEY,
+                        data TEXT NOT NULL,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                    """
+                )
+                rows = conn.run("SELECT data FROM bigmaz_store WHERE id = 1")
+                if rows and rows[0] and rows[0][0]:
+                    return json.loads(rows[0][0])
+                payload = json.dumps(local_data, ensure_ascii=False)
+                conn.run(
+                    """
+                    INSERT INTO bigmaz_store (id, data) VALUES (1, :payload)
+                    ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
+                    """,
+                    payload=payload
+                )
+                return local_data
+
+            pg_data = _pg_exec(_init_and_fetch)
+            if isinstance(pg_data, dict):
+                _DB_CACHE = pg_data
+                _save_local_file(pg_data)
+                print("✓ PostgreSQL (Neon/External DB) muvaffaqiyatli ulandi!")
+                return
+            print("[DB WARN] PostgreSQL ulanmadi, lokal database.json ishlatiladi.")
+
+        _DB_CACHE = local_data
 
 
 def load_db():
+    global _DB_CACHE
     with DB_LOCK:
-        if not os.path.exists(DB_FILE):
-            return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
-        try:
-            with open(DB_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if not isinstance(data, dict):
-                    return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
-                return data
-        except Exception as e:
-            print(f"[DB ERROR] load_db: {e}")
-            return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
+        if _DB_CACHE is None:
+            init_storage()
+        return copy.deepcopy(_DB_CACHE)
 
 
 def save_db(data):
+    global _DB_CACHE
     with DB_LOCK:
-        try:
-            tmp_file = DB_FILE + ".tmp"
-            with open(tmp_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-            os.replace(tmp_file, DB_FILE)
-            return True
-        except Exception as e:
-            print(f"[DB ERROR] save_db: {e}")
-            return False
+        _DB_CACHE = copy.deepcopy(data)
+        ok = _save_local_file(data)
+        if DATABASE_URL:
+            payload = json.dumps(data, ensure_ascii=False)
+
+            def _upsert(conn):
+                conn.run(
+                    """
+                    INSERT INTO bigmaz_store (id, data) VALUES (1, :payload)
+                    ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP
+                    """,
+                    payload=payload
+                )
+                return True
+
+            pg_ok = _pg_exec(_upsert)
+            return bool(pg_ok or ok)
+        return ok
 
 
 class BigMazHandler(SimpleHTTPRequestHandler):
@@ -54,7 +179,6 @@ class BigMazHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
 
     def log_message(self, format, *args):
-        # Keep stdout clean for Railway logs while showing requests
         sys.stdout.write("%s - - [%s] %s\n" % (
             self.address_string(),
             self.log_date_time_string(),
@@ -97,7 +221,7 @@ class BigMazHandler(SimpleHTTPRequestHandler):
         path = self.path.split('?')[0]
 
         if path == '/api/health':
-            return self._send_json({"ok": True, "status": "healthy"})
+            return self._send_json({"ok": True, "status": "healthy", "postgres": bool(DATABASE_URL)})
 
         if path == '/':
             self._maybe_update_site_url()
@@ -122,7 +246,6 @@ class BigMazHandler(SimpleHTTPRequestHandler):
             db = load_db()
             return self._send_json(db.get("verification_codes", {}))
 
-        # Prevent serving internal database.json directly via HTTP static server
         elif path == '/database.json':
             return self._send_json({"error": "Forbidden"}, status=403)
 
@@ -142,7 +265,6 @@ class BigMazHandler(SimpleHTTPRequestHandler):
             db = load_db()
 
             if path == '/api/config':
-                # Preserve server-managed siteUrl if missing in incoming payload
                 existing_url = db.get('config', {}).get('siteUrl')
                 if isinstance(req_data, dict):
                     if existing_url and not req_data.get('siteUrl'):
@@ -264,7 +386,6 @@ def start_bot_thread():
         spec = importlib.util.spec_from_file_location("telegram_bot", bot_path)
         bot_mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(bot_mod)
-        # Share lock/load/save helpers so bot & web server never race on database.json
         bot_mod.load_db = load_db
         bot_mod.save_db = save_db
         bot_mod.run_polling()
@@ -274,6 +395,7 @@ def start_bot_thread():
 
 if __name__ == '__main__':
     print(f"Starting bigMAZ Unified Server on http://0.0.0.0:{PORT}...")
+    init_storage()
     bot_thread = threading.Thread(target=start_bot_thread, daemon=True)
     bot_thread.start()
 
