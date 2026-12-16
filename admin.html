@@ -935,15 +935,15 @@
       });
     }
 
-    function approveWithdrawal(idx) {
+    async function approveWithdrawal(idx) {
       const withdrawals = getWithdrawals();
       withdrawals[idx].status = "To'landi (Muvaffaqiyatli)";
-      saveWithdrawals(withdrawals);
-      refreshAdminData();
+      await saveWithdrawals(withdrawals);
+      await refreshAdminData();
       showAdmToast("To'lov tasdiqlandi!");
     }
 
-    function rejectWithdrawal(idx) {
+    async function rejectWithdrawal(idx) {
       const withdrawals = getWithdrawals();
       const w = withdrawals[idx];
       w.status = "Bekor qilindi (Balansga qaytarildi)";
@@ -953,11 +953,11 @@
       const u = users.find(user => user.phone === w.userPhone);
       if (u) {
         u.balance += w.grossAmount;
-        saveUsers(users);
+        await saveUsers(users);
       }
 
-      saveWithdrawals(withdrawals);
-      refreshAdminData();
+      await saveWithdrawals(withdrawals);
+      await refreshAdminData();
       showAdmToast("Ariza bekor qilindi va mablag' foydalanuvchi balansiga qaytarildi!", "#ef4444");
     }
 
@@ -991,7 +991,7 @@
       });
     }
 
-    function approveDeposit(idx) {
+    async function approveDeposit(idx) {
       const deposits = getDeposits();
       const d = deposits[idx];
       d.status = "Tasdiqlandi (Balansga qo'shildi)";
@@ -1000,11 +1000,11 @@
       const u = users.find(user => user.phone === d.userPhone);
       if (u) {
         u.balance += d.amount;
-        saveUsers(users);
+        await saveUsers(users);
       }
 
-      saveDeposits(deposits);
-      refreshAdminData();
+      await saveDeposits(deposits);
+      await refreshAdminData();
       showAdmToast(`Foydalanuvchi hisobiga +${d.amount.toLocaleString()} SO'M qo'shildi!`);
     }
 

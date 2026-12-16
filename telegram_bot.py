@@ -5,44 +5,62 @@ Bot: @bigmaz_bussines_bot
 Direct Real-time Shared Database Sync
 """
 
-import sys
 import time
 import json
 import random
 import re
 import os
 import urllib.request
-import urllib.parse
 from datetime import datetime
 
 # ==================== SOZLAMALAR ====================
-BOT_TOKEN = "9258482321:AAGJWbhuCiClZQ0zDJuf4VTgOTV0_GJm4vM"
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9258482321:AAGJWbhuCiClZQ0zDJuf4VTgOTV0_GJm4vM")
 API_BASE = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(SCRIPT_DIR, "database.json")
 
+
 def load_db():
     if not os.path.exists(DB_FILE):
-        return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}}
+        return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
     try:
         with open(DB_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
         print(f"[BOT DB ERROR] load_db: {e}")
-        return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}}
+        return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
+
 
 def save_db(data):
     try:
-        with open(DB_FILE, "w", encoding="utf-8") as f:
+        tmp_file = DB_FILE + ".tmp"
+        with open(tmp_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(tmp_file, DB_FILE)
         return True
     except Exception as e:
         print(f"[BOT DB ERROR] save_db: {e}")
         return False
 
-# Mapping from chat_id to verified phone number
+
+# In-memory cache backed by database.json["chat_phones"]
 CHAT_PHONES = {}
+
+
+def get_site_url(db=None):
+    env_url = os.environ.get("SITE_URL", "").strip()
+    if env_url:
+        return env_url
+    railway_domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip()
+    if railway_domain:
+        return f"https://{railway_domain}"
+    if db:
+        cfg_url = db.get("config", {}).get("siteUrl", "").strip()
+        if cfg_url:
+            return cfg_url
+    return "https://asylum-tan-bennett-cinema.trycloudflare.com"
+
 
 def call_api(method, params=None):
     url = f"{API_BASE}/{method}"
@@ -59,6 +77,7 @@ def call_api(method, params=None):
         print(f"[XATO] Telegram API ({method}): {e}")
         return None
 
+
 def send_message(chat_id, text, reply_markup=None):
     params = {
         'chat_id': chat_id,
@@ -69,42 +88,67 @@ def send_message(chat_id, text, reply_markup=None):
         params['reply_markup'] = reply_markup
     return call_api('sendMessage', params)
 
+
 def main_menu_keyboard():
     return {
         'keyboard': [
             [{'text': '💼 Mening Balansim'}, {'text': '⭐ Kredit Ballim'}],
             [{'text': '🚚 Mening Faol Flotim'}, {'text': '💳 Biriktirilgan Bank Kartam'}],
-            [{'text': '🌐 Saytga O\'tish (bigMAZ)'}, {'text': '📞 Qo\'llab-quvvatlash'}]
+            [{'text': "🌐 Saytga O'tish (bigMAZ)"}, {'text': "📞 Qo'llab-quvvatlash"}]
         ],
         'resize_keyboard': True
     }
+
 
 def contact_request_keyboard():
     return {
         'keyboard': [
             [{'text': '📱 Telefon Raqamimni Yuborish', 'request_contact': True}],
-            [{'text': '🌐 Saytga O\'tish (bigMAZ)'}]
+            [{'text': "🌐 Saytga O'tish (bigMAZ)"}]
         ],
         'resize_keyboard': True,
         'one_time_keyboard': True
     }
 
-def get_live_user(chat_id):
+
+def get_phone_for_chat(chat_id, db):
     phone = CHAT_PHONES.get(chat_id)
+    if phone:
+        return phone
+
+    chat_key = str(chat_id)
+    chat_phones = db.get("chat_phones", {})
+    if chat_key in chat_phones:
+        CHAT_PHONES[chat_id] = chat_phones[chat_key]
+        return chat_phones[chat_key]
+
+    # Recover from verification_codes persisted by chat_id
+    for _, v in db.get("verification_codes", {}).items():
+        if v.get("chat_id") == chat_id and v.get("phone"):
+            CHAT_PHONES[chat_id] = v["phone"]
+            return v["phone"]
+    return None
+
+
+def get_live_user(chat_id):
     db = load_db()
+    phone = get_phone_for_chat(chat_id, db)
     users = db.get("users", [])
 
-    if not phone and users:
-        # If single user or default, try to match
-        return users[0]
+    if not phone:
+        return None
 
-    if phone:
-        clean_target = re.sub(r'[^0-9]', '', phone)
-        for u in users:
-            u_clean = re.sub(r'[^0-9]', '', u.get('phone', ''))
-            if u_clean.endswith(clean_target[-9:]) or clean_target.endswith(u_clean[-9:]):
-                return u
+    clean_target = re.sub(r'[^0-9]', '', phone)
+    if len(clean_target) < 7:
+        return None
+
+    tail = clean_target[-9:]
+    for u in users:
+        u_clean = re.sub(r'[^0-9]', '', u.get('phone', ''))
+        if len(u_clean) >= 7 and (u_clean.endswith(tail) or clean_target.endswith(u_clean[-9:])):
+            return u
     return None
+
 
 def handle_update(update):
     msg = update.get('message')
@@ -145,9 +189,10 @@ def handle_update(update):
         v_code = str(random.randint(100000, 999999))
 
         db = load_db()
-        if "verification_codes" not in db:
-            db["verification_codes"] = {}
-        
+        db.setdefault("verification_codes", {})
+        db.setdefault("chat_phones", {})
+
+        db["chat_phones"][str(chat_id)] = phone
         db["verification_codes"][clean_p] = {
             "phone": phone,
             "code": v_code,
@@ -174,7 +219,7 @@ def handle_update(update):
             bal = live_u.get('balance', 0)
             today_e = live_u.get('todayEarn', 0)
             u_name = live_u.get('fio', user_first)
-            u_phone = live_u.get('phone', 'Noma\'lum')
+            u_phone = live_u.get('phone', "Noma'lum")
             bal_text = (
                 f"💼 <b>Sizning Hamyon Balansingiz:</b>\n\n"
                 f"👤 Foydalanuvchi: <b>{u_name}</b>\n"
@@ -239,11 +284,13 @@ def handle_update(update):
             )
         send_message(chat_id, card_text, reply_markup=main_menu_keyboard())
 
-    elif text == '🌐 Saytga O\'tish (bigMAZ)':
-        site_text = "🌐 <b>bigMAZ Rasmiy Platformasi:</b>\n\nhttps://asylum-tan-bennett-cinema.trycloudflare.com"
+    elif text == "🌐 Saytga O'tish (bigMAZ)":
+        db = load_db()
+        site_url = get_site_url(db)
+        site_text = f"🌐 <b>bigMAZ Rasmiy Platformasi:</b>\n\n{site_url}"
         send_message(chat_id, site_text, reply_markup=main_menu_keyboard())
 
-    elif text == '📞 Qo\'llab-quvvatlash':
+    elif text == "📞 Qo'llab-quvvatlash":
         db = load_db()
         mgr = db.get('config', {}).get('managerTelegram', 'bexruz_admin').replace('@', '')
         help_text = (
@@ -255,10 +302,10 @@ def handle_update(update):
     else:
         send_message(chat_id, "Kerakli bo'limni tanlash uchun pastdagi tugmalardan foydalaning:", reply_markup=main_menu_keyboard())
 
+
 def run_polling():
     print("=" * 60)
     print("🚚 @bigmaz_bussines_bot - Real-time Database Sync faollashdi!")
-    print(f"API: {API_BASE}")
     print("=" * 60)
 
     me = call_api('getMe')
@@ -281,6 +328,7 @@ def run_polling():
         except Exception as e:
             print(f"[XATO] Polling: {e}")
             time.sleep(2)
+
 
 if __name__ == '__main__':
     run_polling()

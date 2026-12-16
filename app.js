@@ -15,7 +15,7 @@ const DEFAULT_CONFIG = {
     s: {
       name: "Stajyor Flot (S)",
       badge: "Bepul Sinov",
-      img: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80",
+      img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80",
       price: 0,
       tasks: 5,
       days: 30,
@@ -35,7 +35,7 @@ const DEFAULT_CONFIG = {
     i2: {
       name: "VIP 2 - Porter Hauler",
       badge: "O'rta Toifa",
-      img: "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=600&q=80",
+      img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=600&q=80",
       price: 750000,
       tasks: 10,
       days: 30,
@@ -284,6 +284,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateManagerLinks();
   checkRefundsAfter48Hours();
   await syncWithServer();
+
+  // Real-time sync every 15 seconds & when tab becomes active
+  setInterval(() => {
+    syncWithServer();
+  }, 15000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      syncWithServer();
+    }
+  });
 });
 
 async function syncWithServer() {
@@ -373,7 +384,7 @@ function switchAuthTab(type) {
   }
 }
 
-function handleLoginSubmit() {
+async function handleLoginSubmit() {
   const phone = document.getElementById('login-phone-input').value.trim();
   const pass = document.getElementById('login-pass-input').value.trim();
   const remember = document.getElementById('loginRememberMe').checked;
@@ -387,14 +398,20 @@ function handleLoginSubmit() {
     return;
   }
 
+  await syncWithServer();
+
   const code = document.getElementById('login-country-select').value;
   const fullPhone = `${code} ${phone}`;
+  const cleanTarget = fullPhone.replace(/[^0-9]/g, '');
 
   let users = getUsers();
-  let user = users.find(u => u.phone.replace(/\s+/g, '') === fullPhone.replace(/\s+/g, '') || u.phone.includes(phone));
+  let user = users.find(u => {
+    const uClean = (u.phone || '').replace(/[^0-9]/g, '');
+    return uClean === cleanTarget || (cleanTarget.length >= 9 && uClean.endsWith(cleanTarget.slice(-9)));
+  });
 
   if (!user) {
-    // If first time login for demo user
+    // If first time login
     user = {
       fio: "Foydalanuvchi " + phone.slice(-4),
       phone: fullPhone,
@@ -422,6 +439,7 @@ function handleLoginSubmit() {
   }
 
   currentUser = user;
+  await saveCurrentUser();
   localStorage.setItem('bigmaz_current_user_phone', user.phone);
   localStorage.setItem('bigmaz_remember_me', remember ? 'true' : 'false');
 
@@ -488,11 +506,17 @@ async function handleRegisterSubmit() {
     return;
   }
 
+  await syncWithServer();
+
   const code = document.getElementById('reg-country-select').value;
   const fullPhone = `${code} ${phone}`;
+  const cleanFull = fullPhone.replace(/[^0-9]/g, '');
 
   let users = getUsers();
-  if (users.find(u => u.phone.replace(/\s+/g, '') === fullPhone.replace(/\s+/g, ''))) {
+  if (users.find(u => {
+    const uClean = (u.phone || '').replace(/[^0-9]/g, '');
+    return uClean === cleanFull || (cleanFull.length >= 9 && uClean.endsWith(cleanFull.slice(-9)));
+  })) {
     showToast("Bu raqam bilan avval ro'yxatdan o'tilgan. Tizimga kiring.", "warning");
     switchAuthTab('login');
     return;
@@ -520,6 +544,7 @@ async function handleRegisterSubmit() {
   saveUsers(users);
 
   currentUser = newUser;
+  await saveCurrentUser();
   localStorage.setItem('bigmaz_current_user_phone', newUser.phone);
   localStorage.setItem('bigmaz_remember_me', remember ? 'true' : 'false');
 
@@ -665,7 +690,7 @@ function updateAccountUI() {
   const inviteLink = document.getElementById('inviteLinkText');
   if (inviteLink) {
     const cleanPhone = currentUser.phone.replace(/[^0-9]/g, '').slice(-6);
-    inviteLink.innerText = `https://bigmaz.netlify.app/?ref=${cleanPhone}`;
+    inviteLink.innerText = `${window.location.origin}/?ref=${cleanPhone}`;
   }
 }
 
@@ -1039,7 +1064,7 @@ function switchTeamCategory(cat) {
 }
 
 function copyInviteLink() {
-  const linkText = document.getElementById('inviteLinkText')?.innerText || "https://bigmaz.netlify.app/";
+  const linkText = document.getElementById('inviteLinkText')?.innerText || window.location.origin + "/";
   navigator.clipboard.writeText(linkText).then(() => {
     showToast(I18N[currentLang]?.copied_alert || "Nusxalandi!", "success");
   });
@@ -1268,6 +1293,10 @@ function checkRefundsAfter48Hours() {
   if (changed) {
     saveWithdrawals(withdrawals);
     saveUsers(users);
+    try {
+      fetch('/api/withdrawals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withdrawals) });
+      fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(users) });
+    } catch(e) {}
     if (currentUser) {
       const fresh = users.find(u => u.phone === currentUser.phone);
       if (fresh) currentUser = fresh;
