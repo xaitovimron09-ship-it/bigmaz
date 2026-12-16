@@ -309,12 +309,12 @@
 
       <div class="form-group" style="text-align: left;">
         <label class="form-label">Admin Login</label>
-        <input type="text" id="admLoginInput" class="input-control" placeholder="Login" value="bexruz">
+        <input type="text" id="admLoginInput" class="input-control" placeholder="Loginni kiriting" autocomplete="off">
       </div>
 
       <div class="form-group" style="text-align: left;">
         <label class="form-label">Admin Parol</label>
-        <input type="password" id="admPassInput" class="input-control" placeholder="Parol" value="bexruz">
+        <input type="password" id="admPassInput" class="input-control" placeholder="Parolni kiriting" autocomplete="new-password">
       </div>
 
       <button class="btn-action" style="width: 100%; padding: 14px; font-size: 1rem; margin-top: 10px;" onclick="handleAdminLogin()">
@@ -627,7 +627,7 @@
     function handleAdminLogin() {
       const l = document.getElementById('admLoginInput').value.trim();
       const p = document.getElementById('admPassInput').value.trim();
-      if ((l === 'bexruz' || l === 'admin') && (p === 'bexruz' || p === 'admin')) {
+      if (l === 'bexruz' && p === 'bexruz') {
         sessionStorage.setItem('bigmaz_admin_auth', 'true');
         document.getElementById('adminAuthScreen').style.display = 'none';
         document.getElementById('adminDashboard').style.display = 'block';
