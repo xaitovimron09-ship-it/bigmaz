@@ -69,76 +69,160 @@
     #adminDashboard {
       display: none;
       flex: 1;
-      padding: 24px;
+      padding: 14px 16px 30px 16px;
       max-width: 1300px;
       margin: 0 auto;
       width: 100%;
     }
 
     .admin-header {
+      position: sticky;
+      top: 0;
+      z-index: 250;
+      background: rgba(7, 10, 18, 0.94);
+      backdrop-filter: blur(14px);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 20px;
+      padding: 12px 0;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 25px;
+      margin-bottom: 14px;
     }
 
     .admin-header h1 {
-      font-size: 1.6rem;
+      font-size: 1.15rem;
       font-weight: 800;
       color: #fff;
       display: flex;
       align-items: center;
-      gap: 12px;
-    }
-
-    .admin-tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 24px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .tab-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 10px 18px;
-      border-radius: 12px;
+    .active-sec-pill {
+      font-size: 0.72rem;
       font-weight: 700;
-      font-size: 0.88rem;
-      cursor: pointer;
-      transition: 0.2s;
+      color: #000;
+      background: var(--accent-gold);
+      padding: 3px 9px;
+      border-radius: 999px;
     }
 
-    .tab-btn.active {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .dots-menu-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--accent-gold);
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+    .dots-menu-btn:hover {
       background: var(--accent-gold);
       color: #000;
-      border-color: var(--accent-gold);
-      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.35);
+    }
+
+    .admin-dropdown-menu {
+      display: none;
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      width: 265px;
+      background: #111827;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      z-index: 999;
+    }
+    .admin-dropdown-menu.open {
+      display: block;
+    }
+
+    .menu-drop-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: 0.15s;
+    }
+    .menu-drop-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .menu-drop-item.active {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--accent-gold);
+    }
+    .menu-drop-item.danger {
+      color: #f87171;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 4px;
+      padding-top: 12px;
     }
 
     .stat-cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 25px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 900px) {
+      .stat-cards-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+      }
+      #adminDashboard {
+        padding: 20px 24px;
+      }
     }
 
     .stat-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-card.span-2 {
+      grid-column: span 2;
+    }
+    @media (min-width: 900px) {
+      .stat-card.span-2 {
+        grid-column: span 1;
+      }
     }
     .stat-card p {
-      font-size: 0.8rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .stat-card h3 {
-      font-size: 1.6rem;
+      font-size: 1rem;
       font-weight: 800;
       color: #fff;
       font-family: 'JetBrains Mono', monospace;
@@ -148,52 +232,61 @@
     .admin-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 24px;
-      margin-bottom: 25px;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 768px) {
+      .admin-card {
+        padding: 22px;
+      }
     }
 
     .admin-card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .admin-card-title {
-      font-size: 1.15rem;
+      font-size: 0.98rem;
       font-weight: 800;
       color: var(--accent-gold);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     /* Table */
     .table-responsive {
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       text-align: left;
-      font-size: 0.85rem;
+      font-size: 0.78rem;
     }
 
     th {
       background: rgba(255, 255, 255, 0.04);
       color: var(--text-muted);
-      padding: 12px 14px;
+      padding: 9px 8px;
       font-weight: 700;
       border-bottom: 1px solid var(--border);
       text-transform: uppercase;
-      font-size: 0.72rem;
-      letter-spacing: 0.5px;
+      font-size: 0.66rem;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
     }
 
     td {
-      padding: 14px;
+      padding: 10px 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       color: #fff;
     }
@@ -328,44 +421,48 @@
     
     <header class="admin-header">
       <h1>
-        <span style="color: var(--accent-gold);">⚡ OTD</span>
-        <span style="font-size: 1rem; color: #94a3b8; font-weight: 600;">| Super Admin Boshqaruv Markazi</span>
+        <span style="color: var(--accent-gold);">⚡ OTD Admin</span>
+        <span class="active-sec-pill" id="activeSectionBadge">Foydalanuvchilar</span>
       </h1>
-      <button class="btn-action red" onclick="handleAdminLogout()">Chiqish 🚪</button>
+      <div class="header-actions">
+        <button class="btn-action" style="padding: 8px 10px;" onclick="refreshAdminData()" title="Yangilash">🔄</button>
+        <button class="dots-menu-btn" id="dotsMenuBtn" onclick="toggleAdminMenu(event)" title="Menyu">⋮</button>
+      </div>
     </header>
 
-    <!-- Top Stats -->
+    <!-- Top-Right 3-Dot Dropdown Menu -->
+    <div class="admin-dropdown-menu" id="adminMoreMenu">
+      <button class="menu-drop-item active" data-sec="users" onclick="switchSection('users', this)">👥 Foydalanuvchilar</button>
+      <button class="menu-drop-item" data-sec="withdrawals" onclick="switchSection('withdrawals', this)">📤 Pul Chiqarish Arizalari</button>
+      <button class="menu-drop-item" data-sec="deposits" onclick="switchSection('deposits', this)">💳 Depozitlar Tasdiqlash</button>
+      <button class="menu-drop-item" data-sec="botUsers" onclick="switchSection('botUsers', this)">🤖 Bot Foydalanuvchilari</button>
+      <button class="menu-drop-item" data-sec="packages" onclick="switchSection('packages', this)">🚚 VIP Flotlar (Kunlik/Narx)</button>
+      <button class="menu-drop-item" data-sec="cards" onclick="switchSection('cards', this)">🏧 Kartalar & Menejer</button>
+      <button class="menu-drop-item danger" onclick="handleAdminLogout()">🚪 Tizimdan chiqish</button>
+    </div>
+
+    <!-- Compact Stats -->
     <div class="stat-cards-grid">
       <div class="stat-card">
-        <p>Jami Foydalanuvchilar</p>
+        <p>Foydalanuvchilar</p>
         <h3 id="statTotalUsers">0</h3>
       </div>
       <div class="stat-card">
-        <p>Umumiy Foydalanuvchi Balanslari</p>
+        <p>Umumiy Balanslar</p>
         <h3 style="color: var(--accent-green);" id="statTotalBalances">0 SO'M</h3>
       </div>
       <div class="stat-card">
-        <p>Kutilayotgan Chiqarish Arizalari</p>
+        <p>Pul Chiqarish</p>
         <h3 style="color: var(--accent-gold);" id="statPendingWithdrawals">0 ta</h3>
       </div>
       <div class="stat-card">
-        <p>Kutilayotgan Depozitlar</p>
+        <p>Depozitlar</p>
         <h3 style="color: var(--accent-blue);" id="statPendingDeposits">0 ta</h3>
       </div>
-      <div class="stat-card">
+      <div class="stat-card span-2">
         <p>Bot Foydalanuvchilari (Faol)</p>
         <h3 style="color: #a855f7;" id="statBotUsers">0 ta</h3>
       </div>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="admin-tabs">
-      <button class="tab-btn active" onclick="switchSection('users')">👥 Foydalanuvchilar Boshqaruvi</button>
-      <button class="tab-btn" onclick="switchSection('withdrawals')">📤 Mablag' Chiqarish Arizalari (15% Komissiya)</button>
-      <button class="tab-btn" onclick="switchSection('deposits')">💳 Depozitlar Tasdiqlash</button>
-      <button class="tab-btn" onclick="switchSection('botUsers')">🤖 Bot Foydalanuvchilari</button>
-      <button class="tab-btn" onclick="switchSection('packages')">🚚 VIP Flot Narx & Muddatlari</button>
-      <button class="tab-btn" onclick="switchSection('cards')">🏧 To'lov Kartalari & Telegram Menejer</button>
     </div>
 
     <!-- ================= SECTION 1: USERS MANAGEMENT ================= -->
@@ -708,9 +805,39 @@
       botUsers: []
     };
 
-    function switchSection(sec) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      event.target.classList.add('active');
+    const SECTION_LABELS = {
+      users: "Foydalanuvchilar",
+      withdrawals: "Pul Chiqarish",
+      deposits: "Depozitlar",
+      botUsers: "Bot Foydalanuvchilari",
+      packages: "VIP Flotlar",
+      cards: "Kartalar & Sozlamalar"
+    };
+
+    function toggleAdminMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('adminMoreMenu');
+      if (menu) menu.classList.toggle('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('adminMoreMenu');
+      const btn = document.getElementById('dotsMenuBtn');
+      if (menu && menu.classList.contains('open') && !menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        menu.classList.remove('open');
+      }
+    });
+
+    function switchSection(sec, clickedEl) {
+      document.querySelectorAll('.menu-drop-item').forEach(b => b.classList.remove('active'));
+      const targetBtn = clickedEl || document.querySelector(`.menu-drop-item[data-sec="${sec}"]`);
+      if (targetBtn) targetBtn.classList.add('active');
+
+      const pill = document.getElementById('activeSectionBadge');
+      if (pill && SECTION_LABELS[sec]) pill.innerText = SECTION_LABELS[sec];
+
+      const menu = document.getElementById('adminMoreMenu');
+      if (menu) menu.classList.remove('open');
 
       document.getElementById('secUsers').style.display = sec === 'users' ? 'block' : 'none';
       document.getElementById('secWithdrawals').style.display = sec === 'withdrawals' ? 'block' : 'none';
@@ -718,6 +845,8 @@
       document.getElementById('secBotUsers').style.display = sec === 'botUsers' ? 'block' : 'none';
       document.getElementById('secPackages').style.display = sec === 'packages' ? 'block' : 'none';
       document.getElementById('secCards').style.display = sec === 'cards' ? 'block' : 'none';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
 
       // Always re-render active section
       if (sec === 'users') renderUsersTable();

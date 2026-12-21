@@ -126,6 +126,39 @@ def send_photo_file(chat_id, file_path, caption=None):
         return None
 
 
+def send_document_file(chat_id, file_path, caption=None):
+    if not os.path.exists(file_path):
+        return None
+    boundary = f"----OTDDocBoundary{int(time.time() * 1000)}"
+    parts = [
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{chat_id}\r\n".encode("utf-8")
+    ]
+    if caption:
+        parts.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n".encode("utf-8")
+        )
+    filename = os.path.basename(file_path)
+    with open(file_path, "rb") as f:
+        doc_bytes = f.read()
+    parts.append(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"{filename}\"\r\nContent-Type: application/vnd.android.package-archive\r\n\r\n".encode("utf-8")
+        + doc_bytes
+        + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    )
+    body = b"".join(parts)
+    req = urllib.request.Request(
+        f"{API_BASE}/sendDocument",
+        data=body,
+        headers={'Content-Type': f'multipart/form-data; boundary={boundary}'}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"[XATO] sendDocument: {e}")
+        return None
+
+
 def get_celebration_sticker_ids():
     """Fetch guaranteed-valid celebration stickers dynamically from Telegram AnimatedEmojies."""
     res = call_api('getStickerSet', {'name': 'AnimatedEmojies'})
@@ -318,6 +351,25 @@ def handle_update(update):
         if not os.path.exists(icon_path):
             icon_path = os.path.join(SCRIPT_DIR, "icon-512.png")
         send_photo_file(chat_id, icon_path, caption="✨ OTD PRO rasmiy logotipi (@BotFather -> /setuserpic orqali o'rnatish uchun)")
+        return
+
+    # 1B. /apk — Android OTD-PRO.apk faylini yuborish
+    if text == '/apk':
+        apk_path = os.path.join(SCRIPT_DIR, "OTD-PRO.apk")
+        apk_url = os.environ.get(
+            "APK_DOWNLOAD_URL",
+            "https://github.com/xaitovimron09-ship-it/bigmaz/releases/latest/download/OTD-PRO.apk"
+        )
+        if not os.path.exists(apk_path):
+            try:
+                send_message(chat_id, "⏳ <b>OTD-PRO.apk</b> tayyorlanmoqda, biroz kuting...")
+                urllib.request.urlretrieve(apk_url, apk_path)
+            except Exception as e:
+                send_message(chat_id, f"📲 <b>OTD-PRO.apk yuklab olish havolasi:</b>\n\n{apk_url}")
+                return
+        res = send_document_file(chat_id, apk_path, caption="📲 OTD PRO rasmiy Android ilovasi (OTD-PRO.apk)")
+        if not res or not res.get('ok'):
+            send_message(chat_id, f"📲 <b>OTD-PRO.apk yuklab olish havolasi:</b>\n\n{apk_url}")
         return
 
     # 2. /start buyrug'i
