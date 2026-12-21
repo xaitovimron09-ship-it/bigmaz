@@ -60,7 +60,7 @@ def get_site_url(db=None):
         return f"https://{railway_domain}"
     if db:
         cfg_url = db.get("config", {}).get("siteUrl", "").strip()
-        if cfg_url:
+        if cfg_url and "bigmaz.onrender.com" not in cfg_url:
             return cfg_url
     return "https://otd-pfft.onrender.com"
 
@@ -190,7 +190,11 @@ def broadcast_update_to_all(site_url=None, custom_text=None):
     failed = 0
     for cid in chat_ids:
         if stickers:
-            call_api('sendSticker', {'chat_id': cid, 'sticker': stickers[0]})
+            call_api('sendSticker', {
+                'chat_id': cid,
+                'sticker': stickers[0],
+                'reply_markup': main_menu_keyboard()
+            })
             time.sleep(0.04)
         res = send_message(cid, text_body, reply_markup=inline_kb)
         if res and res.get('ok'):
