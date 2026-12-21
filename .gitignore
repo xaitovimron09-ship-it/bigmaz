@@ -6,3 +6,6 @@ database.json.tmp
 android-app/.gradle/
 android-app/app/build/
 android-app/local.properties
+android-admin-app/.gradle/
+android-admin-app/app/build/
+android-admin-app/local.properties

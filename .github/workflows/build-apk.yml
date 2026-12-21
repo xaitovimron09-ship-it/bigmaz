@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APKs
 
 on:
   push:
@@ -27,25 +27,35 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Android APK
+      - name: Build OTD PRO User APK
         working-directory: android-app
         run: gradle assembleRelease --no-daemon
 
-      - name: Prepare APK artifact
-        run: cp android-app/app/build/outputs/apk/release/app-release.apk OTD-PRO.apk
+      - name: Build OTD Admin APK
+        working-directory: android-admin-app
+        run: gradle assembleRelease --no-daemon
 
-      - name: Upload Build Artifact
+      - name: Collect APKs
+        run: |
+          cp android-app/app/build/outputs/apk/release/app-release.apk OTD-PRO.apk
+          cp android-admin-app/app/build/outputs/apk/release/app-release.apk OTD-Admin.apk
+
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OTD-PRO-apk
-          path: OTD-PRO.apk
+          name: OTD-APKs
+          path: |
+            OTD-PRO.apk
+            OTD-Admin.apk
 
-      - name: Publish Release APK
+      - name: Publish Release APKs
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: OTD PRO Android App
-          files: OTD-PRO.apk
-          body: Official OTD PRO Enterprise Android APK
+          tag_name: v1.0.2
+          name: OTD PRO & OTD Admin Apps
+          files: |
+            OTD-PRO.apk
+            OTD-Admin.apk
+          body: OTD PRO (User App) & OTD Admin (Admin Panel APK)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
