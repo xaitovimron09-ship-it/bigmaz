@@ -15,7 +15,7 @@ import ssl
 import copy
 import threading
 import importlib.util
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse, unquote, parse_qs
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
@@ -105,6 +105,85 @@ def _pg_exec(fn):
     return None
 
 
+def _uz_period_keys():
+    uz_now = datetime.now(timezone(timedelta(hours=5)))
+    day_key = uz_now.strftime("%Y-%m-%d")
+    month_key = uz_now.strftime("%Y-%m")
+    yest_key = (uz_now - timedelta(days=1)).strftime("%Y-%m-%d")
+    iso_y, iso_w, _ = uz_now.isocalendar()
+    week_key = f"{iso_y}-W{iso_w:02d}"
+    return day_key, yest_key, week_key, month_key
+
+
+def _rollover_all_users(data):
+    """Ensure tasksDoneToday & daily earnings reset cleanly at 00:00 Uzbekistan time (UTC+5)."""
+    users = data.get("users")
+    if not isinstance(users, list):
+        return False
+    day_key, yest_key, week_key, month_key = _uz_period_keys()
+    changed = False
+    for u in users:
+        if not isinstance(u, dict):
+            continue
+        last_day = u.get("lastTaskDay")
+        st = u.get("earnStats")
+        if not last_day:
+            prev_earn = int(u.get("todayEarn") or 0)
+            old_yest = int(st.get("yesterday") or 0) if isinstance(st, dict) else 0
+            u["earnStats"] = {
+                "day": day_key,
+                "week": week_key,
+                "month": month_key,
+                "today": 0,
+                "yesterday": old_yest if (isinstance(st, dict) and st.get("day") == day_key) else prev_earn,
+                "weekTotal": int(st.get("weekTotal") or prev_earn) if isinstance(st, dict) else prev_earn,
+                "monthTotal": int(st.get("monthTotal") or prev_earn) if isinstance(st, dict) else prev_earn,
+            }
+            u["tasksDoneToday"] = 0
+            u["todayEarn"] = 0
+            u["lastTaskDay"] = day_key
+            changed = True
+            continue
+        if not isinstance(st, dict):
+            is_same = (last_day == day_key)
+            prev_earn = int(u.get("todayEarn") or 0)
+            u["earnStats"] = {
+                "day": day_key,
+                "week": week_key,
+                "month": month_key,
+                "today": prev_earn if is_same else 0,
+                "yesterday": 0 if is_same else prev_earn,
+                "weekTotal": prev_earn,
+                "monthTotal": prev_earn,
+            }
+            if not is_same:
+                u["tasksDoneToday"] = 0
+                u["todayEarn"] = 0
+                u["lastTaskDay"] = day_key
+            changed = True
+            continue
+        if st.get("day") != day_key or last_day != day_key:
+            if st.get("day") == yest_key or last_day == yest_key:
+                st["yesterday"] = int(st.get("today") or u.get("todayEarn") or 0)
+            else:
+                st["yesterday"] = 0
+            st["today"] = 0
+            st["day"] = day_key
+            u["lastTaskDay"] = day_key
+            u["tasksDoneToday"] = 0
+            u["todayEarn"] = 0
+            changed = True
+        if st.get("week") != week_key:
+            st["weekTotal"] = 0
+            st["week"] = week_key
+            changed = True
+        if st.get("month") != month_key:
+            st["monthTotal"] = 0
+            st["month"] = month_key
+            changed = True
+    return changed
+
+
 def _migrate_packages(data, local_data):
     """Clean old vehicle/parenthetical tier labels and migrate tiers to 365 days once."""
     pkgs = data.get("config", {}).get("packagesData")
@@ -176,7 +255,7 @@ def init_storage():
                 if render_ext and (not cfg.get("siteUrl") or "bigmaz.onrender.com" in cfg.get("siteUrl", "")):
                     cfg["siteUrl"] = render_ext
                     env_changed = True
-                if _migrate_packages(_DB_CACHE, local_data) or env_changed:
+                if _migrate_packages(_DB_CACHE, local_data) or _rollover_all_users(_DB_CACHE) or env_changed:
                     save_db(_DB_CACHE)
                 else:
                     _save_local_file(_DB_CACHE)
@@ -186,6 +265,7 @@ def init_storage():
 
         _DB_CACHE = local_data
         _migrate_packages(_DB_CACHE, local_data)
+        _rollover_all_users(_DB_CACHE)
 
 
 def load_db():
@@ -276,8 +356,11 @@ class BigMazHandler(SimpleHTTPRequestHandler):
             return self._send_json(db.get("config", {}))
 
         elif path == '/api/users':
-            db = load_db()
-            return self._send_json(db.get("users", []))
+            with DB_LOCK:
+                db = load_db()
+                if _rollover_all_users(db):
+                    save_db(db)
+                return self._send_json(db.get("users", []))
 
         elif path == '/api/withdrawals':
             db = load_db()
@@ -364,6 +447,8 @@ class BigMazHandler(SimpleHTTPRequestHandler):
                 return self._send_json({"ok": True})
 
             elif path == '/api/user/sync':
+                if isinstance(req_data, dict):
+                    _rollover_all_users({"users": [req_data]})
                 phone = req_data.get('phone', '')
                 clean_p = re.sub(r'[^0-9]', '', phone)
                 users = db.get('users', [])

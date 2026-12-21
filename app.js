@@ -188,7 +188,9 @@ const I18N = {
     earn_today: "Bugungi daromad",
     earn_yesterday: "Kechagi daromad",
     earn_week: "Bu haftaning daromadi",
-    earn_month: "Bu oyning daromadi"
+    earn_month: "Bu oyning daromadi",
+    sunday_rest_banner: "Bugun dam olish kuni (yakshanba)! Bugun vazifalar yo'q.",
+    sunday_rest_btn: "Bugun dam olish kuni (Vazifalar yo'q)"
   },
   ru: {
     nav_home: "Главная",
@@ -232,7 +234,9 @@ const I18N = {
     earn_today: "Доход за сегодня",
     earn_yesterday: "Доход за вчера",
     earn_week: "Доход за эту неделю",
-    earn_month: "Доход за этот месяц"
+    earn_month: "Доход за этот месяц",
+    sunday_rest_banner: "Сегодня выходной день (воскресенье)! Заданий нет.",
+    sunday_rest_btn: "Сегодня выходной (Заданий нет)"
   },
   en: {
     nav_home: "Home",
@@ -276,7 +280,9 @@ const I18N = {
     earn_today: "Today's Earnings",
     earn_yesterday: "Yesterday's Earnings",
     earn_week: "This Week's Earnings",
-    earn_month: "This Month's Earnings"
+    earn_month: "This Month's Earnings",
+    sunday_rest_banner: "Today is a rest day (Sunday)! No tasks today.",
+    sunday_rest_btn: "Rest Day (No Tasks Today)"
   }
 };
 
@@ -657,20 +663,28 @@ function applyTranslations() {
   });
 }
 
-// --- PERIODIC EARNINGS ROLLOVER (TODAY, YESTERDAY, WEEK, MONTH) ---
-function getPeriodKeys(dateObj = new Date()) {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const d = String(dateObj.getDate()).padStart(2, '0');
+// --- PERIODIC EARNINGS & TASKS ROLLOVER (UZBEKISTAN TIME UTC+5, MIDNIGHT 00:00 + SUNDAY REST) ---
+function getUzbekistanNow(ts = Date.now()) {
+  return new Date(ts + 5 * 3600 * 1000);
+}
+
+function isUzbekistanSunday(ts = Date.now()) {
+  return getUzbekistanNow(ts).getUTCDay() === 0;
+}
+
+function getPeriodKeys(ts = Date.now()) {
+  const uz = getUzbekistanNow(ts);
+  const y = uz.getUTCFullYear();
+  const m = String(uz.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(uz.getUTCDate()).padStart(2, '0');
   const dayKey = `${y}-${m}-${d}`;
   const monthKey = `${y}-${m}`;
 
-  const yestDate = new Date(dateObj);
-  yestDate.setDate(yestDate.getDate() - 1);
-  const yestKey = `${yestDate.getFullYear()}-${String(yestDate.getMonth() + 1).padStart(2, '0')}-${String(yestDate.getDate()).padStart(2, '0')}`;
+  const yestUz = getUzbekistanNow(ts - 24 * 3600 * 1000);
+  const yestKey = `${yestUz.getUTCFullYear()}-${String(yestUz.getUTCMonth() + 1).padStart(2, '0')}-${String(yestUz.getUTCDate()).padStart(2, '0')}`;
 
-  // ISO week key
-  const temp = new Date(Date.UTC(y, dateObj.getMonth(), dateObj.getDate()));
+  // ISO week key in Tashkent time
+  const temp = new Date(Date.UTC(y, uz.getUTCMonth(), uz.getUTCDate()));
   const dayNum = temp.getUTCDay() || 7;
   temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
@@ -685,29 +699,55 @@ function rolloverUserEarnings(user) {
   const { dayKey, yestKey, weekKey, monthKey } = getPeriodKeys();
   let changed = false;
 
+  // Legacy accounts without lastTaskDay had yesterday's tasksDoneToday stuck; reset cleanly for today
+  if (!user.lastTaskDay) {
+    const prevEarn = Number(user.todayEarn || 0);
+    const oldStats = (user.earnStats && typeof user.earnStats === 'object') ? user.earnStats : null;
+    user.earnStats = {
+      day: dayKey,
+      week: weekKey,
+      month: monthKey,
+      today: 0,
+      yesterday: oldStats && oldStats.day === dayKey ? Number(oldStats.yesterday || prevEarn) : prevEarn,
+      weekTotal: oldStats ? Number(oldStats.weekTotal || prevEarn) : prevEarn,
+      monthTotal: oldStats ? Number(oldStats.monthTotal || prevEarn) : prevEarn
+    };
+    user.tasksDoneToday = 0;
+    user.todayEarn = 0;
+    user.lastTaskDay = dayKey;
+    return true;
+  }
+
   if (!user.earnStats || typeof user.earnStats !== 'object') {
-    const baseToday = Number(user.todayEarn || 0);
+    const isSameDay = user.lastTaskDay === dayKey;
+    const baseToday = isSameDay ? Number(user.todayEarn || 0) : 0;
     user.earnStats = {
       day: dayKey,
       week: weekKey,
       month: monthKey,
       today: baseToday,
-      yesterday: 0,
-      weekTotal: baseToday,
-      monthTotal: baseToday
+      yesterday: !isSameDay ? Number(user.todayEarn || 0) : 0,
+      weekTotal: Number(user.todayEarn || 0),
+      monthTotal: Number(user.todayEarn || 0)
     };
+    if (!isSameDay) {
+      user.tasksDoneToday = 0;
+      user.todayEarn = 0;
+      user.lastTaskDay = dayKey;
+    }
     return true;
   }
 
   const st = user.earnStats;
-  if (st.day !== dayKey) {
-    if (st.day === yestKey) {
-      st.yesterday = Number(st.today || 0);
+  if (st.day !== dayKey || user.lastTaskDay !== dayKey) {
+    if (st.day === yestKey || user.lastTaskDay === yestKey) {
+      st.yesterday = Number(st.today || user.todayEarn || 0);
     } else {
       st.yesterday = 0;
     }
     st.today = 0;
     st.day = dayKey;
+    user.lastTaskDay = dayKey;
     user.todayEarn = 0;
     user.tasksDoneToday = 0;
     changed = true;
@@ -791,11 +831,44 @@ function updateAccountUI() {
   if (pMonth) pMonth.innerText = monthVal.toLocaleString() + " SO'M";
 
   const statDone = document.getElementById('statTasksProgress');
-  if (statDone) statDone.innerText = `${currentUser.tasksDoneToday || 0} / ${pkg.tasks}`;
+  const isSunday = isUzbekistanSunday();
+  const restBanner = document.getElementById('sundayRestBanner');
+  const dispatchBtn = document.getElementById('btnStartDispatch');
+  const stepStatus = document.getElementById('dispatchStepStatus');
 
-  const taskPct = ((currentUser.tasksDoneToday || 0) / pkg.tasks) * 100;
+  if (restBanner) {
+    restBanner.style.display = isSunday ? 'block' : 'none';
+  }
+  if (isSunday) {
+    if (statDone) statDone.innerText = "Dam olish kuni";
+    if (dispatchBtn && !isDispatching) {
+      dispatchBtn.innerHTML = `<span>${(I18N[currentLang] && I18N[currentLang].sunday_rest_btn) || "Bugun dam olish kuni (Vazifalar yo'q)"}</span>`;
+    }
+    if (stepStatus && !isDispatching) {
+      stepStatus.innerText = "Yakshanba — dam olish kuni";
+    }
+  } else {
+    if (statDone) statDone.innerText = `${currentUser.tasksDoneToday || 0} / ${pkg.tasks}`;
+    if (dispatchBtn && !isDispatching) {
+      dispatchBtn.innerHTML = `<span data-i18n="btn_start_trip">${(I18N[currentLang] && I18N[currentLang].btn_start_trip) || "Reysni Boshlash va Yuk Yetkazish"}</span>`;
+    }
+  }
+
+  const taskPct = isSunday ? 0 : (((currentUser.tasksDoneToday || 0) / pkg.tasks) * 100);
   const bar = document.getElementById('dispatchProgressFill');
   if (bar && !isDispatching) bar.style.width = `${taskPct}%`;
+
+  if (!isDispatching && typeof ROUTES !== 'undefined' && ROUTES.length > 0) {
+    const { dayKey } = getPeriodKeys();
+    const daySeed = dayKey.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const route = ROUTES[(daySeed + (currentUser.tasksDoneToday || 0)) % ROUTES.length];
+    const rFrom = document.getElementById('dispatchRouteFrom');
+    const rTo = document.getElementById('dispatchRouteTo');
+    const rCargo = document.getElementById('dispatchCargoInfo');
+    if (rFrom) rFrom.innerText = route.from;
+    if (rTo) rTo.innerText = route.to;
+    if (rCargo) rCargo.innerText = route.cargo;
+  }
 
   // Bank Card UI in Profile
   const cardDisplay = document.getElementById('profileLinkedCardNumber');
@@ -1102,18 +1175,35 @@ const ROUTES = [
   { from: "Toshkent Logistika Hubi", to: "Samarqand Cargo Terminal", cargo: "Elektronika & Ehtiyot qismlar (18 tonna)" },
   { from: "Navoiy Erkin Iqtisodiy Zonasi", to: "Farg'ona Logistika Parki", cargo: "Tekstil xom-ashyosi va matolar (22 tonna)" },
   { from: "Buxoro Neft-Kimyo Klasteri", to: "Toshkent Janubiy Hub", cargo: "Polimer va sanoat mahsulotlari (20 tonna)" },
-  { from: "Andijon Avtomobil Klasteri", to: "Qozog'iston Chegara Posti", cargo: "Avtomobil detallari (16 tonna)" }
+  { from: "Andijon Avtomobil Klasteri", to: "Qozog'iston Chegara Posti", cargo: "Avtomobil detallari (16 tonna)" },
+  { from: "Namangan Agro-Markazi", to: "Toshkent Chorsu Terminali", cargo: "Qishloq xo'jaligi eksport mahsulotlari (15 tonna)" },
+  { from: "Xorazm Sanoat Zonasi", to: "Nukus Markaziy Ombori", cargo: "Qurilish materiallari va sement (24 tonna)" },
+  { from: "Qarshi Gaz-Kimyo Kompleksi", to: "Termiz Xalqaro Porti", cargo: "Sanoat uskunalari (21 tonna)" },
+  { from: "Jizzax Maxsus Industrial Zona", to: "Sirdaryo Logistika Markazi", cargo: "Maishiy texnika yuklari (14 tonna)" },
+  { from: "Angren Logistika Hab", to: "Qo'qon Temiryo'l Terminali", cargo: "Keng iste'mol tovarlari (19 tonna)" },
+  { from: "Toshkent Xalqaro Kargo", to: "Chimkent Tranzit Ombori", cargo: "Farmatsevtika va sovutilgan yuk (12 tonna)" }
 ];
 
 function triggerDispatchTrip() {
   if (!currentUser) return;
   if (isDispatching) return;
 
+  if (isUzbekistanSunday()) {
+    showToast("🏖️ Bugun dam olish kuni, vazifalar yo'q! Dushanba soat 00:00 dan davom eting.", "warning");
+    updateAccountUI();
+    return;
+  }
+
+  if (rolloverUserEarnings(currentUser)) {
+    saveCurrentUser();
+    updateAccountUI();
+  }
+
   const cfg = getConfig();
   const activePkg = cfg.packagesData[currentUser.unlockedPkg] || cfg.packagesData.s;
   
   if ((currentUser.tasksDoneToday || 0) >= activePkg.tasks) {
-    showToast("Siz bugungi barcha reys topshiriqlarini bajardingiz! Ertaga davom eting.", "warning");
+    showToast("Siz bugungi barcha reys topshiriqlarini bajardingiz! Tungi soat 00:00 dan keyin yangi vazifalar ochiladi.", "warning");
     return;
   }
 
@@ -1140,6 +1230,9 @@ function triggerDispatchTrip() {
       clearInterval(interval);
       isDispatching = false;
       rolloverUserEarnings(currentUser);
+      const { dayKey } = getPeriodKeys();
+      currentUser.lastTaskDay = dayKey;
+      currentUser.lastTaskAt = Date.now();
       currentUser.tasksDoneToday = (currentUser.tasksDoneToday || 0) + 1;
       
       const tripReward = Math.round(getPkgDaily(activePkg) / Math.max(1, activePkg.tasks));
