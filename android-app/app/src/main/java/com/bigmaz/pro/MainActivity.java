@@ -19,7 +19,7 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
 
-    private static final String APP_URL = "https://bigmaz.onrender.com";
+    private static final String APP_URL = "https://otd-pfft.onrender.com";
     private static final int FILE_CHOOSER_REQ = 1001;
 
     private WebView webView;

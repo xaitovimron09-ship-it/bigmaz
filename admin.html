@@ -460,7 +460,7 @@
           Botga kirgan barcha foydalanuvchilarga stikerlar bilan "Platforma versiyasi yangilandi" xabari va pastida Saytga o'tish tugmasi boradi.
         </p>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-          <input type="text" id="broadcastSiteUrlInput" class="input-control" style="flex: 1; min-width: 240px;" placeholder="https://otd-pro.onrender.com">
+          <input type="text" id="broadcastSiteUrlInput" class="input-control" style="flex: 1; min-width: 240px;" placeholder="https://otd-pfft.onrender.com">
           <button class="btn-action green" style="padding: 12px 18px; font-size: 0.9rem;" onclick="sendBotBroadcastUpdate()">
             📢 Stiker bilan Barchaga Yuborish
           </button>
@@ -546,7 +546,7 @@
 
           <div class="form-group">
             <label class="form-label">Rasmiy Sayt Havolasi (Bot tugmasi uchun):</label>
-            <input type="text" id="admSiteUrlInput" class="input-control" placeholder="https://otd-pro.onrender.com">
+            <input type="text" id="admSiteUrlInput" class="input-control" placeholder="https://otd-pfft.onrender.com">
           </div>
 
           <button class="btn-action green" style="padding: 14px 20px; font-size: 0.95rem; margin-top: 15px;" onclick="saveAdminSettings()">
@@ -1237,7 +1237,8 @@
         document.getElementById('admCardNum4').value = cfg.adminCards[3]?.number || '';
       }
       document.getElementById('admManagerTelegramInput').value = cfg.managerTelegram || 'bexruz_admin';
-      const siteUrlVal = cfg.siteUrl || window.location.origin;
+      const savedUrl = (cfg.siteUrl || '').trim();
+      const siteUrlVal = (!savedUrl || savedUrl.includes('bigmaz.onrender.com')) ? window.location.origin : savedUrl;
       const siteInput = document.getElementById('admSiteUrlInput');
       if (siteInput) siteInput.value = siteUrlVal;
       const bcInput = document.getElementById('broadcastSiteUrlInput');

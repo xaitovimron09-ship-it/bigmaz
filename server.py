@@ -170,7 +170,13 @@ def init_storage():
             pg_data = _pg_exec(_init_and_fetch)
             if isinstance(pg_data, dict):
                 _DB_CACHE = pg_data
-                if _migrate_packages(_DB_CACHE, local_data):
+                render_ext = os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+                cfg = _DB_CACHE.setdefault("config", {})
+                env_changed = False
+                if render_ext and (not cfg.get("siteUrl") or "bigmaz.onrender.com" in cfg.get("siteUrl", "")):
+                    cfg["siteUrl"] = render_ext
+                    env_changed = True
+                if _migrate_packages(_DB_CACHE, local_data) or env_changed:
                     save_db(_DB_CACHE)
                 else:
                     _save_local_file(_DB_CACHE)

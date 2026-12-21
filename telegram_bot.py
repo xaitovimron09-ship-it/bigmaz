@@ -62,7 +62,7 @@ def get_site_url(db=None):
         cfg_url = db.get("config", {}).get("siteUrl", "").strip()
         if cfg_url:
             return cfg_url
-    return "https://bigmaz.onrender.com"
+    return "https://otd-pfft.onrender.com"
 
 
 def call_api(method, params=None):
