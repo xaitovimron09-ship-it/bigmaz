@@ -97,7 +97,7 @@ def main_menu_keyboard():
         'keyboard': [
             [{'text': '💼 Mening Balansim'}, {'text': '⭐ Kredit Ballim'}],
             [{'text': '🚚 Mening Faol Flotim'}, {'text': '💳 Biriktirilgan Bank Kartam'}],
-            [{'text': "🌐 Saytga O'tish (bigMAZ)"}, {'text': "📞 Qo'llab-quvvatlash"}]
+            [{'text': "🌐 Saytga O'tish (OTD)"}, {'text': "📞 Qo'llab-quvvatlash"}]
         ],
         'resize_keyboard': True
     }
@@ -107,7 +107,7 @@ def contact_request_keyboard():
     return {
         'keyboard': [
             [{'text': '📱 Telefon Raqamimni Yuborish', 'request_contact': True}],
-            [{'text': "🌐 Saytga O'tish (bigMAZ)"}]
+            [{'text': "🌐 Saytga O'tish (OTD)"}]
         ],
         'resize_keyboard': True,
         'one_time_keyboard': True
@@ -195,7 +195,7 @@ def handle_update(update):
     if text.startswith('/start'):
         welcome_text = (
             f"🚚 <b>Assalomu alaykum, {user_first}!</b>\n\n"
-            f"<b>bigMAZ PRO Enterprise</b> rasmiy platforma botiga xush kelibsiz.\n\n"
+            f"<b>OTD PRO Enterprise</b> rasmiy platforma botiga xush kelibsiz.\n\n"
             f"Saytda hisob yaratish va 6 xonali tasdiqlash kodini olish uchun quyidagi "
             f"<b>'📱 Telefon Raqamimni Yuborish'</b> tugmasini bosing yoki telefon raqamingizni yuboring:"
         )
@@ -237,7 +237,7 @@ def handle_update(update):
             f"✅ <b>Telefon raqamingiz tasdiqlandi:</b> <code>{phone}</code>\n\n"
             f"🔑 <b>Sizning Tasdiqlash Kodingiz:</b>\n"
             f"👉 <code>{v_code}</code> 👈\n\n"
-            f"<i>Ushbu 6 xonali kodni bigMAZ saytida ro'yxatdan o'tish oynasiga kiriting va hisobingizni faollashtiring!</i>"
+            f"<i>Ushbu 6 xonali kodni OTD saytida ro'yxatdan o'tish oynasiga kiriting va hisobingizni faollashtiring!</i>"
         )
         send_message(chat_id, resp_text, reply_markup=main_menu_keyboard())
         return
@@ -314,10 +314,10 @@ def handle_update(update):
             )
         send_message(chat_id, card_text, reply_markup=main_menu_keyboard())
 
-    elif text == "🌐 Saytga O'tish (bigMAZ)":
+    elif text in ("🌐 Saytga O'tish (OTD)", "🌐 Saytga O'tish (bigMAZ)"):
         db = load_db()
         site_url = get_site_url(db)
-        site_text = f"🌐 <b>bigMAZ Rasmiy Platformasi:</b>\n\n{site_url}"
+        site_text = f"🌐 <b>OTD Rasmiy Platformasi:</b>\n\n{site_url}"
         send_message(chat_id, site_text, reply_markup=main_menu_keyboard())
 
     elif text == "📞 Qo'llab-quvvatlash":

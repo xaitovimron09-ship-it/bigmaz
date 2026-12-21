@@ -1,15 +1,15 @@
 /**
- * bigMAZ PRO Enterprise - Client Application Engine
+ * OTD PRO Enterprise - Client Application Engine
  */
 
 // --- SHARED DATABASE CONFIG & INITIALIZATION ---
 const DEFAULT_CONFIG = {
   managerTelegram: "bexruz_admin",
   adminCards: [
-    { label: "Uzcard VIP Corporate", number: "8600 4904 1234 5678", holder: "MAZ LOGISTICS MCHJ" },
-    { label: "Humo Express Capital", number: "9860 3501 8899 4433", holder: "MAZ LOGISTICS MCHJ" },
-    { label: "AnorBank Business", number: "5614 6800 2211 9900", holder: "MAZ LOGISTICS MCHJ" },
-    { label: "Ipak Yo'li Bank (Humo)", number: "9860 1201 4488 6622", holder: "MAZ LOGISTICS MCHJ" }
+    { label: "Uzcard VIP Corporate", number: "8600 4904 1234 5678", holder: "OTD LOGISTICS MCHJ" },
+    { label: "Humo Express Capital", number: "9860 3501 8899 4433", holder: "OTD LOGISTICS MCHJ" },
+    { label: "AnorBank Business", number: "5614 6800 2211 9900", holder: "OTD LOGISTICS MCHJ" },
+    { label: "Ipak Yo'li Bank (Humo)", number: "9860 1201 4488 6622", holder: "OTD LOGISTICS MCHJ" }
   ],
   packagesData: {
     s: {
@@ -90,7 +90,7 @@ function getConfig() {
       // Ensure 4th card is a normal bank card
       if (cfg.adminCards && cfg.adminCards[3]) {
         if (!cfg.adminCards[3].number || cfg.adminCards[3].number.startsWith("TXz") || cfg.adminCards[3].label?.includes("USDT")) {
-          cfg.adminCards[3] = { label: "Ipak Yo'li Bank (Humo)", number: "9860 1201 4488 6622", holder: "MAZ LOGISTICS MCHJ" };
+          cfg.adminCards[3] = { label: "Ipak Yo'li Bank (Humo)", number: "9860 1201 4488 6622", holder: "OTD LOGISTICS MCHJ" };
           saveConfig(cfg);
         }
       }
@@ -161,7 +161,7 @@ const I18N = {
     balance_label: "Hamyondagi Umumiy Mablag'",
     credit_label: "Kredit Reyting",
     live_payouts_title: "Jonli To'lovlar Oqimi",
-    about_title: "bigMAZ International Logistics Group",
+    about_title: "OTD International Logistics Group",
     about_subtitle: "Kompaniya haqida batafsil ma'lumot",
     fleet_title: "Logistika Floti Tariflari",
     fleet_sub: "Avtomobil toifasini tanlang va doimiy passiv dividend oling",
@@ -205,7 +205,7 @@ const I18N = {
     balance_label: "Общий баланс кошелька",
     credit_label: "Кредитный рейтинг",
     live_payouts_title: "Лента выплат в реальном времени",
-    about_title: "bigMAZ International Logistics Group",
+    about_title: "OTD International Logistics Group",
     about_subtitle: "Подробная информация о компании",
     fleet_title: "Тарифы логистического флота",
     fleet_sub: "Выберите категорию транспорта и получайте пассивный доход",
@@ -249,7 +249,7 @@ const I18N = {
     balance_label: "Total Net Balance",
     credit_label: "Credit Score",
     live_payouts_title: "Live Verified Payouts",
-    about_title: "bigMAZ International Logistics Group",
+    about_title: "OTD International Logistics Group",
     about_subtitle: "Institutional Company Overview",
     fleet_title: "Logistics Fleet Tiers",
     fleet_sub: "Select a freight tier and earn verified dividend yields",
@@ -942,7 +942,7 @@ function initSlider() {
     },
     {
       img: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=800&q=80",
-      tag: "bigMAZ Texnologiyasi",
+      tag: "OTD Texnologiyasi",
       title: "Real Vaqt Rejimida Avtomatlashtirilgan Dispetcherlik Tizimi"
     }
   ];
@@ -1514,7 +1514,7 @@ async function triggerPwaInstall() {
     const { outcome } = await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null;
     if (outcome === 'accepted') {
-      showToast("bigMAZ PRO ilovasi telefoningizga o'rnatilmoqda!", "success");
+      showToast("OTD PRO ilovasi telefoningizga o'rnatilmoqda!", "success");
       closeDownloadAppModal();
     }
     return;
@@ -1529,7 +1529,7 @@ async function triggerPwaInstall() {
 
 function downloadAndroidApk() {
   showToast("Android APK fayli yuklab olinmoqda...", "success");
-  window.location.href = '/download/bigMAZ-PRO.apk';
+  window.location.href = '/download/OTD-PRO.apk';
 }
 
 // --- TRANSACTION HISTORY MODAL (TEKSHIRUVDA / TO'LANMOQDA / TO'LANDI) ---

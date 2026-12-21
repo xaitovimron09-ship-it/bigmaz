@@ -31,11 +31,11 @@ public class MainActivity extends Activity {
 
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.parseColor("#0d1322"));
-        window.setNavigationBarColor(Color.parseColor("#0d1322"));
+        window.setStatusBarColor(Color.parseColor("#ffffff"));
+        window.setNavigationBarColor(Color.parseColor("#ffffff"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#070a12"));
+        webView.setBackgroundColor(Color.parseColor("#ffffff"));
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -78,10 +78,10 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    String offlineHtml = "<html><body style='background:#070a12;color:#f8fafc;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;'>"
-                            + "<h2 style='color:#f59e0b;margin-bottom:8px;'>bigMAZ PRO</h2>"
-                            + "<p style='color:#94a3b8;margin-bottom:20px;'>Internet aloqasi yo'q yoki server uyg'onmoqda.</p>"
-                            + "<button onclick=\"location.href='" + APP_URL + "'\" style='background:#f59e0b;color:#000;border:none;padding:12px 24px;border-radius:10px;font-weight:700;font-size:15px;'>Qayta yuklash</button>"
+                    String offlineHtml = "<html><body style='background:#ffffff;color:#0f172a;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;'>"
+                            + "<h2 style='color:#d97706;margin-bottom:8px;'>OTD PRO</h2>"
+                            + "<p style='color:#475569;margin-bottom:20px;'>Internet aloqasi yo'q yoki server uyg'onmoqda.</p>"
+                            + "<button onclick=\"location.href='" + APP_URL + "'\" style='background:#d97706;color:#fff;border:none;padding:12px 24px;border-radius:10px;font-weight:700;font-size:15px;'>Qayta yuklash</button>"
                             + "</body></html>";
                     view.loadDataWithBaseURL(null, offlineHtml, "text/html", "UTF-8", null);
                 }

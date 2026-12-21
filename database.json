@@ -5,22 +5,22 @@
       {
         "label": "Uzcard VIP Corporate",
         "number": "8600 4904 1234 5678",
-        "holder": "MAZ LOGISTICS MCHJ"
+        "holder": "OTD LOGISTICS MCHJ"
       },
       {
         "label": "Humo Express Capital",
         "number": "9860 3501 8899 4433",
-        "holder": "MAZ LOGISTICS MCHJ"
+        "holder": "OTD LOGISTICS MCHJ"
       },
       {
         "label": "AnorBank Business",
         "number": "5614 6800 2211 9900",
-        "holder": "MAZ LOGISTICS MCHJ"
+        "holder": "OTD LOGISTICS MCHJ"
       },
       {
         "label": "Ipak Yo'li Bank (Humo)",
         "number": "9860 1201 4488 6622",
-        "holder": "MAZ LOGISTICS MCHJ"
+        "holder": "OTD LOGISTICS MCHJ"
       }
     ],
     "packagesData": {
@@ -92,7 +92,34 @@
       }
     }
   },
-  "users": [],
+  "users": [
+    {
+      "fio": "Foydalanuvchi 2171",
+      "phone": "+998 951032171",
+      "password": "123123",
+      "balance": 0,
+      "creditScore": 70,
+      "unlockedPkg": "s",
+      "tasksDoneToday": 0,
+      "todayEarn": 0,
+      "bankCard": "",
+      "cardHolder": "",
+      "cardLocked": false,
+      "invitedBy": "Tizim",
+      "referrals": [],
+      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
+      "regDate": "12/21/2026",
+      "earnStats": {
+        "day": "2026-12-21",
+        "week": "2026-W52",
+        "month": "2026-12",
+        "today": 0,
+        "yesterday": 0,
+        "weekTotal": 0,
+        "monthTotal": 0
+      }
+    }
+  ],
   "withdrawals": [],
   "deposits": [],
   "verification_codes": {
@@ -103,5 +130,8 @@
       "time": 1794440936.171741,
       "created_at": "2026-11-12 01:48:56"
     }
+  },
+  "migrations": {
+    "days_365_done": true
   }
 }

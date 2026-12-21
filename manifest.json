@@ -1,13 +1,13 @@
 {
-  "name": "bigMAZ PRO Enterprise",
-  "short_name": "bigMAZ PRO",
+  "name": "OTD PRO Enterprise",
+  "short_name": "OTD PRO",
   "description": "Xalqaro Logistika va Investitsiya Platformasi",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#070a12",
-  "theme_color": "#0d1322",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/icon-192.png",

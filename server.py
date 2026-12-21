@@ -302,21 +302,22 @@ class BigMazHandler(SimpleHTTPRequestHandler):
             items.sort(key=lambda x: float(x.get("last_seen_ts", 0) or 0), reverse=True)
             return self._send_json(items)
 
-        elif path == '/download/bigMAZ-PRO.apk':
-            local_apk = os.path.join(BASE_DIR, "bigMAZ-PRO.apk")
-            if os.path.exists(local_apk):
-                with open(local_apk, "rb") as f:
-                    apk_bytes = f.read()
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/vnd.android.package-archive')
-                self.send_header('Content-Disposition', 'attachment; filename="bigMAZ-PRO.apk"')
-                self.send_header('Content-Length', str(len(apk_bytes)))
-                self.end_headers()
-                self.wfile.write(apk_bytes)
-                return
+        elif path in ('/download/OTD-PRO.apk', '/download/bigMAZ-PRO.apk'):
+            for fname in ("OTD-PRO.apk", "bigMAZ-PRO.apk"):
+                local_apk = os.path.join(BASE_DIR, fname)
+                if os.path.exists(local_apk):
+                    with open(local_apk, "rb") as f:
+                        apk_bytes = f.read()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/vnd.android.package-archive')
+                    self.send_header('Content-Disposition', 'attachment; filename="OTD-PRO.apk"')
+                    self.send_header('Content-Length', str(len(apk_bytes)))
+                    self.end_headers()
+                    self.wfile.write(apk_bytes)
+                    return
             apk_url = os.environ.get(
                 "APK_DOWNLOAD_URL",
-                "https://github.com/xaitovimron09-ship-it/bigmaz/releases/latest/download/bigMAZ-PRO.apk"
+                "https://github.com/xaitovimron09-ship-it/bigmaz/releases/latest/download/OTD-PRO.apk"
             )
             self.send_response(302)
             self.send_header('Location', apk_url)

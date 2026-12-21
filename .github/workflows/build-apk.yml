@@ -35,20 +35,20 @@ jobs:
         run: gradle assembleRelease --no-daemon
 
       - name: Prepare APK artifact
-        run: cp android-app/app/build/outputs/apk/release/app-release.apk bigMAZ-PRO.apk
+        run: cp android-app/app/build/outputs/apk/release/app-release.apk OTD-PRO.apk
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bigMAZ-PRO-apk
-          path: bigMAZ-PRO.apk
+          name: OTD-PRO-apk
+          path: OTD-PRO.apk
 
       - name: Publish Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: bigMAZ PRO Android App
-          files: bigMAZ-PRO.apk
-          body: Official bigMAZ PRO Enterprise Android APK
+          tag_name: v1.0.1
+          name: OTD PRO Android App
+          files: OTD-PRO.apk
+          body: Official OTD PRO Enterprise Android APK
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
