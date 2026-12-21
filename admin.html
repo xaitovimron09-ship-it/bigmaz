@@ -453,6 +453,20 @@
         <button class="btn-action" onclick="refreshAdminData()">🔄 Yangilash</button>
       </div>
 
+      <!-- Broadcast Update Box -->
+      <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 14px; padding: 16px; margin-bottom: 18px;">
+        <h4 style="color: var(--accent-gold); margin-bottom: 8px;">📢 Barcha Bot Foydalanuvchilariga Yangilanish Xabarini Yuborish</h4>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">
+          Botga kirgan barcha foydalanuvchilarga stikerlar bilan "Platforma versiyasi yangilandi" xabari va pastida Saytga o'tish tugmasi boradi.
+        </p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <input type="text" id="broadcastSiteUrlInput" class="input-control" style="flex: 1; min-width: 240px;" placeholder="https://otd-pro.onrender.com">
+          <button class="btn-action green" style="padding: 12px 18px; font-size: 0.9rem;" onclick="sendBotBroadcastUpdate()">
+            📢 Stiker bilan Barchaga Yuborish
+          </button>
+        </div>
+      </div>
+
       <div class="table-responsive">
         <table>
           <thead>
@@ -528,6 +542,11 @@
             <label class="form-label">Menejer Telegram Username yoki ID (masalan: bexruz_admin):</label>
             <input type="text" id="admManagerTelegramInput" class="input-control" placeholder="bexruz_admin">
             <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 6px;">Saytdagi barcha "Yordam" va "Menejer bilan bog'lanish" tugmalari to'g'ridan-to'g'ri ushbu Telegram akkauntga yo'naltiriladi.</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Rasmiy Sayt Havolasi (Bot tugmasi uchun):</label>
+            <input type="text" id="admSiteUrlInput" class="input-control" placeholder="https://otd-pro.onrender.com">
           </div>
 
           <button class="btn-action green" style="padding: 14px 20px; font-size: 0.95rem; margin-top: 15px;" onclick="saveAdminSettings()">
@@ -1186,6 +1205,28 @@
       showAdmToast("VIP Flot parametrlari muvaffaqiyatli yangilandi!");
     }
 
+    async function sendBotBroadcastUpdate() {
+      const siteUrl = document.getElementById('broadcastSiteUrlInput').value.trim() || window.location.origin;
+      if (!confirm(`Barcha bot foydalanuvchilariga stikerlar bilan yangilanish xabari va (${siteUrl}) tugmasi yuborilsinmi?`)) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/bot-broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ siteUrl })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showAdmToast(`✅ ${data.sent} / ${data.total} ta bot foydalanuvchisiga stiker va xabar yuborildi!`);
+        } else {
+          showAdmToast("Xatolik: " + (data.error || "Yuborib bo'lmadi"), "#ef4444");
+        }
+      } catch (e) {
+        showAdmToast("Server bilan aloqa xatosi!", "#ef4444");
+      }
+    }
+
     // --- CARDS & SETTINGS ---
     function loadSettingsInputs() {
       const cfg = getConfig();
@@ -1196,6 +1237,11 @@
         document.getElementById('admCardNum4').value = cfg.adminCards[3]?.number || '';
       }
       document.getElementById('admManagerTelegramInput').value = cfg.managerTelegram || 'bexruz_admin';
+      const siteUrlVal = cfg.siteUrl || window.location.origin;
+      const siteInput = document.getElementById('admSiteUrlInput');
+      if (siteInput) siteInput.value = siteUrlVal;
+      const bcInput = document.getElementById('broadcastSiteUrlInput');
+      if (bcInput) bcInput.value = siteUrlVal;
     }
 
     async function saveAdminSettings() {
@@ -1207,9 +1253,14 @@
       cfg.adminCards[3].number = document.getElementById('admCardNum4').value.trim();
 
       cfg.managerTelegram = document.getElementById('admManagerTelegramInput').value.trim().replace('@', '');
+      const siteInput = document.getElementById('admSiteUrlInput');
+      if (siteInput && siteInput.value.trim()) {
+        cfg.siteUrl = siteInput.value.trim();
+      }
 
       await saveConfig(cfg);
-      showAdmToast("To'lov kartalari va Telegram menejer sozlamasi saqlandi!");
+      loadSettingsInputs();
+      showAdmToast("To'lov kartalari, sayt havolasi va Telegram menejer saqlandi!");
     }
   </script>
 </body>

@@ -452,6 +452,30 @@ class BigMazHandler(SimpleHTTPRequestHandler):
                 save_db(db)
                 return self._send_json({"ok": True})
 
+            elif path == '/api/bot-broadcast':
+                custom_url = (req_data.get('siteUrl') or '').strip()
+                custom_msg = (req_data.get('message') or '').strip() or None
+                if custom_url:
+                    cfg = db.setdefault('config', {})
+                    cfg['siteUrl'] = custom_url
+                    save_db(db)
+
+        if path == '/api/bot-broadcast':
+            try:
+                bot_path = os.path.join(BASE_DIR, "telegram_bot.py")
+                spec = importlib.util.spec_from_file_location("telegram_bot", bot_path)
+                bot_mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(bot_mod)
+                bot_mod.load_db = load_db
+                bot_mod.save_db = save_db
+                result = bot_mod.broadcast_update_to_all(
+                    site_url=(req_data.get('siteUrl') or '').strip() or None,
+                    custom_text=(req_data.get('message') or '').strip() or None
+                )
+                return self._send_json(result)
+            except Exception as e:
+                return self._send_json({"ok": False, "error": str(e)}, status=500)
+
         return self._send_json({"error": "Not Found"}, status=404)
 
 

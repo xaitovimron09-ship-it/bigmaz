@@ -92,6 +92,123 @@ def send_message(chat_id, text, reply_markup=None):
     return call_api('sendMessage', params)
 
 
+def send_photo_file(chat_id, file_path, caption=None):
+    if not os.path.exists(file_path):
+        return None
+    boundary = f"----OTDBoundary{int(time.time() * 1000)}"
+    parts = []
+    parts.append(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{chat_id}\r\n".encode("utf-8")
+    )
+    if caption:
+        parts.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n".encode("utf-8")
+        )
+    filename = os.path.basename(file_path)
+    with open(file_path, "rb") as f:
+        img_bytes = f.read()
+    parts.append(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"{filename}\"\r\nContent-Type: image/png\r\n\r\n".encode("utf-8")
+        + img_bytes
+        + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    )
+    body = b"".join(parts)
+    req = urllib.request.Request(
+        f"{API_BASE}/sendPhoto",
+        data=body,
+        headers={'Content-Type': f'multipart/form-data; boundary={boundary}'}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"[XATO] sendPhoto: {e}")
+        return None
+
+
+def get_celebration_sticker_ids():
+    """Fetch guaranteed-valid celebration stickers dynamically from Telegram AnimatedEmojies."""
+    res = call_api('getStickerSet', {'name': 'AnimatedEmojies'})
+    if not res or not res.get('ok'):
+        return []
+    stickers = res.get('result', {}).get('stickers', [])
+    picked = []
+    target_emojis = ('🎉', '🥳', '🚀', '🔥', '✨', '💎', '⚡')
+    for st in stickers:
+        if st.get('emoji') in target_emojis and st.get('file_id'):
+            picked.append(st['file_id'])
+    if not picked and stickers:
+        picked = [st['file_id'] for st in stickers[:2] if st.get('file_id')]
+    return picked[:2]
+
+
+def collect_all_chat_ids(db):
+    ids = set()
+    for key in db.get("bot_users", {}).keys():
+        try:
+            ids.add(int(key))
+        except Exception:
+            pass
+    for key in db.get("chat_phones", {}).keys():
+        try:
+            ids.add(int(key))
+        except Exception:
+            pass
+    for _, item in db.get("verification_codes", {}).items():
+        cid = item.get("chat_id") if isinstance(item, dict) else None
+        if cid:
+            try:
+                ids.add(int(cid))
+            except Exception:
+                pass
+    return sorted(ids)
+
+
+def broadcast_update_to_all(site_url=None, custom_text=None):
+    db = load_db()
+    target_url = (site_url or get_site_url(db)).strip()
+    chat_ids = collect_all_chat_ids(db)
+    stickers = get_celebration_sticker_ids()
+
+    text_body = custom_text or (
+        "🚀 <b>OTD PRO — Platforma versiyasi yangilandi!</b>\n\n"
+        "✨ Barcha yangilanishlar va o'zgarishlar muvaffaqiyatli amalga oshirildi:\n"
+        "• Yangi Oq va Oltin (White &amp; Gold) premium dizayn\n"
+        "• Kabinetda Daromad statistikasi (Bugungi, Kechagi, Haftalik, Oylik)\n"
+        "• To'lov va Depozitlar Tarixi (Tekshiruvda / To'lanmoqda / To'landi)\n"
+        "• Yangilangan OTD PRO mobil ilovasi (.APK va Tezkor O'rnatish)\n\n"
+        "👇 Yangilangan platformaga kirish uchun pastdagi tugmani bosing:"
+    )
+
+    inline_kb = {
+        'inline_keyboard': [
+            [{'text': "🌐 OTD PRO Saytiga O'tish", 'url': target_url}]
+        ]
+    }
+
+    sent = 0
+    failed = 0
+    for cid in chat_ids:
+        if stickers:
+            call_api('sendSticker', {'chat_id': cid, 'sticker': stickers[0]})
+            time.sleep(0.04)
+        res = send_message(cid, text_body, reply_markup=inline_kb)
+        if res and res.get('ok'):
+            sent += 1
+        else:
+            failed += 1
+        time.sleep(0.05)
+
+    return {
+        "ok": True,
+        "total": len(chat_ids),
+        "sent": sent,
+        "failed": failed,
+        "site_url": target_url,
+        "sticker_used": bool(stickers)
+    }
+
+
 def main_menu_keyboard():
     return {
         'keyboard': [
@@ -191,7 +308,15 @@ def handle_update(update):
     action_desc = "📱 Telefon yubordi" if contact else (text[:40] if text else "Boshqa harakat")
     track_bot_user(msg, action_desc, phone_override=(contact.get('phone_number') if contact else None))
 
-    # 1. /start buyrug'i
+    # 1. /logo yoki /icon — BotFather uchun OTD logotipini yuborish
+    if text in ('/logo', '/icon'):
+        icon_path = os.path.join(SCRIPT_DIR, "otd-bot-icon.png")
+        if not os.path.exists(icon_path):
+            icon_path = os.path.join(SCRIPT_DIR, "icon-512.png")
+        send_photo_file(chat_id, icon_path, caption="✨ OTD PRO rasmiy logotipi (@BotFather -> /setuserpic orqali o'rnatish uchun)")
+        return
+
+    # 2. /start buyrug'i
     if text.startswith('/start'):
         welcome_text = (
             f"🚚 <b>Assalomu alaykum, {user_first}!</b>\n\n"
