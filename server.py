@@ -9,6 +9,7 @@ Supports permanent PostgreSQL storage (via DATABASE_URL) with local database.jso
 import os
 import sys
 import json
+import time
 import re
 import ssl
 import copy
@@ -29,7 +30,7 @@ _PG_CONN = None
 
 
 def _default_db():
-    return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}}
+    return {"config": {}, "users": [], "withdrawals": [], "deposits": [], "verification_codes": {}, "chat_phones": {}, "bot_users": {}}
 
 
 def _load_local_file():
@@ -283,6 +284,23 @@ class BigMazHandler(SimpleHTTPRequestHandler):
         elif path == '/api/verification_codes' or path == '/verification_codes.json':
             db = load_db()
             return self._send_json(db.get("verification_codes", {}))
+
+        elif path == '/api/bot-users':
+            db = load_db()
+            now_ts = time.time()
+            raw = db.get("bot_users", {})
+            items = []
+            for _, info in raw.items():
+                if not isinstance(info, dict):
+                    continue
+                age = max(0, now_ts - float(info.get("last_seen_ts", 0) or 0))
+                status = "online" if age <= 300 else ("today" if age <= 86400 else "offline")
+                entry = dict(info)
+                entry["status"] = status
+                entry["age_seconds"] = int(age)
+                items.append(entry)
+            items.sort(key=lambda x: float(x.get("last_seen_ts", 0) or 0), reverse=True)
+            return self._send_json(items)
 
         elif path == '/download/bigMAZ-PRO.apk':
             local_apk = os.path.join(BASE_DIR, "bigMAZ-PRO.apk")

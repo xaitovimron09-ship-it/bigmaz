@@ -182,7 +182,13 @@ const I18N = {
     insufficient_funds: "Hisobingizda mablag' yetarli emas!",
     wit_success: "Admin so'rovingizni tekshirib, uzog'i 48 soat ichida to'lovingizni tasdiqlab beradi.",
     dep_success: "To'lov cheki qabul qilindi! Administrator tomonidan tasdiqlanishini kuting.",
-    btn_download_app: "Ilovani Yuklab Olish (Android / iOS)"
+    btn_download_app: "Ilovani Yuklab Olish (Android / iOS)",
+    btn_history: "Tarix (Yechish va Depozitlar)",
+    earnings_stats_title: "Daromad Statistikasi",
+    earn_today: "Bugungi daromad",
+    earn_yesterday: "Kechagi daromad",
+    earn_week: "Bu haftaning daromadi",
+    earn_month: "Bu oyning daromadi"
   },
   ru: {
     nav_home: "Главная",
@@ -220,7 +226,13 @@ const I18N = {
     insufficient_funds: "Недостаточно средств на балансе!",
     wit_success: "Админ проверит вашу заявку и подтвердит выплату в течение 48 часов.",
     dep_success: "Чек об оплате принят! Ожидайте подтверждения администратором.",
-    btn_download_app: "Скачать приложение (Android / iOS)"
+    btn_download_app: "Скачать приложение (Android / iOS)",
+    btn_history: "История (Выводы и Депозиты)",
+    earnings_stats_title: "Статистика доходов",
+    earn_today: "Доход за сегодня",
+    earn_yesterday: "Доход за вчера",
+    earn_week: "Доход за эту неделю",
+    earn_month: "Доход за этот месяц"
   },
   en: {
     nav_home: "Home",
@@ -258,7 +270,13 @@ const I18N = {
     insufficient_funds: "Insufficient wallet balance!",
     wit_success: "Admin will review your request and approve your payment within 48 hours.",
     dep_success: "Payment receipt received! Waiting for admin authorization.",
-    btn_download_app: "Download Mobile App (Android / iOS)"
+    btn_download_app: "Download Mobile App (Android / iOS)",
+    btn_history: "History (Withdrawals & Deposits)",
+    earnings_stats_title: "Earnings Statistics",
+    earn_today: "Today's Earnings",
+    earn_yesterday: "Yesterday's Earnings",
+    earn_week: "This Week's Earnings",
+    earn_month: "This Month's Earnings"
   }
 };
 
@@ -308,9 +326,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function syncWithServer() {
   try {
-    const [cRes, uRes] = await Promise.all([
+    const [cRes, uRes, wRes, dRes] = await Promise.all([
       fetch('/api/config?t=' + Date.now()),
-      fetch('/api/users?t=' + Date.now())
+      fetch('/api/users?t=' + Date.now()),
+      fetch('/api/withdrawals?t=' + Date.now()),
+      fetch('/api/deposits?t=' + Date.now())
     ]);
     if (cRes.ok) {
       const cfg = await cRes.json();
@@ -331,12 +351,24 @@ async function syncWithServer() {
         }
       }
     }
+    if (wRes.ok) {
+      const wds = await wRes.json();
+      if (Array.isArray(wds)) saveWithdrawals(wds);
+    }
+    if (dRes.ok) {
+      const deps = await dRes.json();
+      if (Array.isArray(deps)) saveDeposits(deps);
+    }
   } catch(e) {}
   renderFleetPackages();
   renderProfitTable();
   renderTierDescriptions();
   updateManagerLinks();
   updateAccountUI();
+  const histModal = document.getElementById('modalHistory');
+  if (histModal && histModal.classList.contains('active')) {
+    renderHistoryList();
+  }
 }
 
 // --- SESSION & USER ENGINE ---
@@ -625,9 +657,80 @@ function applyTranslations() {
   });
 }
 
+// --- PERIODIC EARNINGS ROLLOVER (TODAY, YESTERDAY, WEEK, MONTH) ---
+function getPeriodKeys(dateObj = new Date()) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  const dayKey = `${y}-${m}-${d}`;
+  const monthKey = `${y}-${m}`;
+
+  const yestDate = new Date(dateObj);
+  yestDate.setDate(yestDate.getDate() - 1);
+  const yestKey = `${yestDate.getFullYear()}-${String(yestDate.getMonth() + 1).padStart(2, '0')}-${String(yestDate.getDate()).padStart(2, '0')}`;
+
+  // ISO week key
+  const temp = new Date(Date.UTC(y, dateObj.getMonth(), dateObj.getDate()));
+  const dayNum = temp.getUTCDay() || 7;
+  temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((temp - yearStart) / 86400000) + 1) / 7);
+  const weekKey = `${temp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+
+  return { dayKey, yestKey, weekKey, monthKey };
+}
+
+function rolloverUserEarnings(user) {
+  if (!user) return false;
+  const { dayKey, yestKey, weekKey, monthKey } = getPeriodKeys();
+  let changed = false;
+
+  if (!user.earnStats || typeof user.earnStats !== 'object') {
+    const baseToday = Number(user.todayEarn || 0);
+    user.earnStats = {
+      day: dayKey,
+      week: weekKey,
+      month: monthKey,
+      today: baseToday,
+      yesterday: 0,
+      weekTotal: baseToday,
+      monthTotal: baseToday
+    };
+    return true;
+  }
+
+  const st = user.earnStats;
+  if (st.day !== dayKey) {
+    if (st.day === yestKey) {
+      st.yesterday = Number(st.today || 0);
+    } else {
+      st.yesterday = 0;
+    }
+    st.today = 0;
+    st.day = dayKey;
+    user.todayEarn = 0;
+    user.tasksDoneToday = 0;
+    changed = true;
+  }
+  if (st.week !== weekKey) {
+    st.weekTotal = 0;
+    st.week = weekKey;
+    changed = true;
+  }
+  if (st.month !== monthKey) {
+    st.monthTotal = 0;
+    st.month = monthKey;
+    changed = true;
+  }
+  return changed;
+}
+
 // --- UI UPDATER ---
 function updateAccountUI() {
   if (!currentUser) return;
+  if (rolloverUserEarnings(currentUser)) {
+    saveCurrentUser();
+  }
   const cfg = getConfig();
   const pkg = cfg.packagesData[currentUser.unlockedPkg] || cfg.packagesData.s;
 
@@ -646,14 +749,20 @@ function updateAccountUI() {
   if (roleBadge) roleBadge.innerText = pkg.name;
 
   // Credit Score
+  const scoreVal = currentUser.creditScore !== undefined ? currentUser.creditScore : 70;
   const csPill = document.getElementById('userCreditScoreDisplay');
   if (csPill) {
-    csPill.innerText = `⭐ ${currentUser.creditScore || 70}/100`;
-    if ((currentUser.creditScore || 70) < 70) {
+    csPill.innerText = `⭐ ${scoreVal}/100`;
+    if (scoreVal < 70) {
       csPill.className = "credit-score-pill warning";
     } else {
       csPill.className = "credit-score-pill";
     }
+  }
+  const csBox = document.getElementById('userCreditScoreDisplayBox');
+  if (csBox) {
+    csBox.innerText = `⭐ ${scoreVal} ball`;
+    csBox.style.color = scoreVal < 70 ? '#dc2626' : '#d97706';
   }
 
   // Profile avatar
@@ -663,8 +772,23 @@ function updateAccountUI() {
   });
 
   // Dispatch tasks count & earnings
+  const st = currentUser.earnStats || {};
+  const todayVal = Math.floor(st.today !== undefined ? st.today : (currentUser.todayEarn || 0));
+  const yestVal = Math.floor(st.yesterday || 0);
+  const weekVal = Math.floor(st.weekTotal !== undefined ? st.weekTotal : todayVal);
+  const monthVal = Math.floor(st.monthTotal !== undefined ? st.monthTotal : todayVal);
+
   const statToday = document.getElementById('statTodayEarnings');
-  if (statToday) statToday.innerText = Math.floor(currentUser.todayEarn || 0).toLocaleString() + " SO'M";
+  if (statToday) statToday.innerText = todayVal.toLocaleString() + " SO'M";
+
+  const pToday = document.getElementById('profTodayEarn');
+  if (pToday) pToday.innerText = todayVal.toLocaleString() + " SO'M";
+  const pYest = document.getElementById('profYesterdayEarn');
+  if (pYest) pYest.innerText = yestVal.toLocaleString() + " SO'M";
+  const pWeek = document.getElementById('profWeekEarn');
+  if (pWeek) pWeek.innerText = weekVal.toLocaleString() + " SO'M";
+  const pMonth = document.getElementById('profMonthEarn');
+  if (pMonth) pMonth.innerText = monthVal.toLocaleString() + " SO'M";
 
   const statDone = document.getElementById('statTasksProgress');
   if (statDone) statDone.innerText = `${currentUser.tasksDoneToday || 0} / ${pkg.tasks}`;
@@ -940,11 +1064,11 @@ function renderProfitTable() {
     const daily = getPkgDaily(pkg);
     const row = document.createElement('tr');
     row.innerHTML = `
-      <td style="color:#f59e0b; font-weight:800;">${key.toUpperCase()}</td>
-      <td style="color:#fff;">${pkg.price === 0 ? '0' : pkg.price.toLocaleString()}</td>
-      <td style="color:#cbd5e1;">${pkg.tasks} ta</td>
-      <td style="color:#10b981; font-weight:700;">+${daily.toLocaleString()}</td>
-      <td style="color:#38bdf8; font-weight:800;">${pkg.total.toLocaleString()}</td>
+      <td style="color:#d97706; font-weight:800;">${key.toUpperCase()}</td>
+      <td style="color:#0f172a; font-weight:700;">${pkg.price === 0 ? '0' : pkg.price.toLocaleString()}</td>
+      <td style="color:#475569;">${pkg.tasks} ta</td>
+      <td style="color:#059669; font-weight:800;">+${daily.toLocaleString()}</td>
+      <td style="color:#0284c7; font-weight:800;">${pkg.total.toLocaleString()}</td>
     `;
     tbody.appendChild(row);
   }
@@ -1015,11 +1139,15 @@ function triggerDispatchTrip() {
     if (progress >= 100) {
       clearInterval(interval);
       isDispatching = false;
+      rolloverUserEarnings(currentUser);
       currentUser.tasksDoneToday = (currentUser.tasksDoneToday || 0) + 1;
       
       const tripReward = Math.round(getPkgDaily(activePkg) / Math.max(1, activePkg.tasks));
       currentUser.balance += tripReward;
       currentUser.todayEarn = (currentUser.todayEarn || 0) + tripReward;
+      currentUser.earnStats.today = (currentUser.earnStats.today || 0) + tripReward;
+      currentUser.earnStats.weekTotal = (currentUser.earnStats.weekTotal || 0) + tripReward;
+      currentUser.earnStats.monthTotal = (currentUser.earnStats.monthTotal || 0) + tripReward;
       saveCurrentUser();
 
       showToast(`Reys muvaffaqiyatli yetkazildi! Balansga +${tripReward.toLocaleString()} SO'M qo'shildi.`, "success");
@@ -1169,7 +1297,8 @@ function submitDepositCheque() {
     userPhone: currentUser.phone,
     userFio: currentUser.fio,
     amount: amt,
-    status: "Kutilmoqda",
+    status: "Tekshiruvda",
+    createdAt: Date.now(),
     timestamp: new Date().toLocaleString()
   };
 
@@ -1265,7 +1394,7 @@ function processWithdrawSubmit() {
     grossAmount: amt,
     fee: fee,
     netAmount: net,
-    status: "Kutilmoqda", // Pending
+    status: "Tekshiruvda",
     createdAt: now,
     expiresAt: now + (48 * 60 * 60 * 1000), // 48 hours window
     timestamp: new Date().toLocaleString()
@@ -1296,7 +1425,7 @@ function checkRefundsAfter48Hours() {
   const now = Date.now();
 
   withdrawals.forEach(w => {
-    if (w.status === "Kutilmoqda" && now > w.expiresAt) {
+    if ((w.status === "Kutilmoqda" || w.status === "Tekshiruvda" || w.status === "To'lanmoqda") && now > w.expiresAt) {
       w.status = "Qaytarildi (48 soat muddati o'tdi)";
       // Refund to user
       const u = users.find(user => user.phone === w.userPhone);
@@ -1401,4 +1530,116 @@ async function triggerPwaInstall() {
 function downloadAndroidApk() {
   showToast("Android APK fayli yuklab olinmoqda...", "success");
   window.location.href = '/download/bigMAZ-PRO.apk';
+}
+
+// --- TRANSACTION HISTORY MODAL (TEKSHIRUVDA / TO'LANMOQDA / TO'LANDI) ---
+let currentHistoryTab = 'all';
+
+function openHistoryModal() {
+  const modal = document.getElementById('modalHistory');
+  if (modal) modal.classList.add('active');
+  switchHistoryTab('all');
+  syncWithServer();
+}
+
+function closeHistoryModal() {
+  const modal = document.getElementById('modalHistory');
+  if (modal) modal.classList.remove('active');
+}
+
+function switchHistoryTab(tab) {
+  currentHistoryTab = tab;
+  const map = { all: 'histTabAll', withdraw: 'histTabWithdraw', deposit: 'histTabDeposit' };
+  Object.values(map).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+  });
+  const activeEl = document.getElementById(map[tab]);
+  if (activeEl) activeEl.classList.add('active');
+  renderHistoryList();
+}
+
+function normalizeHistoryStatus(rawStatus) {
+  const s = (rawStatus || '').toLowerCase();
+  if (s.includes('bekor') || s.includes('qaytar')) {
+    return { label: "Bekor qilindi", cls: "rejected" };
+  }
+  if (s.includes("to'landi") || s.includes("tasdiqlandi")) {
+    return { label: "To'landi", cls: "paid" };
+  }
+  if (s.includes("to'lanmoqda") || s.includes("jarayon")) {
+    return { label: "To'lanmoqda", cls: "paying" };
+  }
+  return { label: "Tekshiruvda", cls: "checking" };
+}
+
+function renderHistoryList() {
+  const container = document.getElementById('historyListContainer');
+  if (!container || !currentUser) return;
+
+  const cleanMe = (currentUser.phone || '').replace(/[^0-9]/g, '').slice(-9);
+  const matchPhone = (p) => {
+    const cp = (p || '').replace(/[^0-9]/g, '');
+    return cleanMe && cp.endsWith(cleanMe);
+  };
+
+  const wds = getWithdrawals()
+    .filter(w => matchPhone(w.userPhone))
+    .map(w => ({
+      type: 'withdraw',
+      title: "Pul yechish",
+      id: w.id,
+      amount: w.grossAmount || 0,
+      net: w.netAmount || w.grossAmount || 0,
+      card: w.bankCard ? ('•••• ' + String(w.bankCard).slice(-4)) : '',
+      timestamp: w.timestamp || '',
+      createdAt: w.createdAt || 0,
+      status: normalizeHistoryStatus(w.status)
+    }));
+
+  const deps = getDeposits()
+    .filter(d => matchPhone(d.userPhone))
+    .map(d => ({
+      type: 'deposit',
+      title: "Hisobni to'ldirish (Depozit)",
+      id: d.id,
+      amount: d.amount || 0,
+      net: d.amount || 0,
+      card: '',
+      timestamp: d.timestamp || '',
+      createdAt: d.createdAt || 0,
+      status: normalizeHistoryStatus(d.status)
+    }));
+
+  let items = [...wds, ...deps].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (currentHistoryTab === 'withdraw') items = wds;
+  if (currentHistoryTab === 'deposit') items = deps;
+
+  if (items.length === 0) {
+    container.innerHTML = `<div style="text-align:center; padding:32px 12px; color:var(--text-dim); font-size:0.85rem;">Hozircha amaliyotlar tarixi bo'sh.</div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  items.forEach(item => {
+    const isDep = item.type === 'deposit';
+    const cardSuffix = item.card ? ` • ${item.card}` : '';
+    const subAmount = (!isDep && item.net !== item.amount) ? ` (Kartaga: ${Number(item.net).toLocaleString()})` : '';
+    const row = document.createElement('div');
+    row.className = 'history-item-card';
+    row.innerHTML = `
+      <div class="history-item-left">
+        <b>${isDep ? '💳' : '📤'} ${item.title}${cardSuffix}</b>
+        <span>${item.id} • ${item.timestamp}</span>
+      </div>
+      <div class="history-item-right">
+        <div class="history-amount" style="color:${isDep ? '#059669' : '#d97706'};">
+          ${isDep ? '+' : '-'}${Number(item.amount).toLocaleString()} SO'M
+        </div>
+        ${subAmount ? `<div style="font-size:0.68rem; color:#64748b; margin-bottom:4px;">${subAmount}</div>` : ''}
+        <span class="history-status-pill ${item.status.cls}">${item.status.label}</span>
+      </div>
+    `;
+    container.appendChild(row);
+  });
 }

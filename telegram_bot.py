@@ -153,6 +153,30 @@ def get_live_user(chat_id):
     return None
 
 
+def track_bot_user(msg, action_label, phone_override=None):
+    chat_id = msg.get('chat', {}).get('id')
+    if not chat_id:
+        return
+    frm = msg.get('from', {}) or {}
+    db = load_db()
+    bot_users = db.setdefault("bot_users", {})
+    key = str(chat_id)
+    prev = bot_users.get(key, {})
+    phone = phone_override or prev.get("phone") or get_phone_for_chat(chat_id, db) or ""
+    bot_users[key] = {
+        "chat_id": chat_id,
+        "first_name": frm.get('first_name', prev.get('first_name', 'Foydalanuvchi')),
+        "last_name": frm.get('last_name', prev.get('last_name', '')),
+        "username": frm.get('username', prev.get('username', '')),
+        "phone": phone,
+        "last_action": action_label or prev.get('last_action', ''),
+        "last_seen_ts": time.time(),
+        "last_seen": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "total_actions": int(prev.get("total_actions", 0)) + 1
+    }
+    save_db(db)
+
+
 def handle_update(update):
     msg = update.get('message')
     if not msg:
@@ -162,6 +186,10 @@ def handle_update(update):
     user_first = msg.get('from', {}).get('first_name', 'Foydalanuvchi')
     text = msg.get('text', '').strip()
     contact = msg.get('contact')
+
+    # Track live bot activity for admin panel
+    action_desc = "📱 Telefon yubordi" if contact else (text[:40] if text else "Boshqa harakat")
+    track_bot_user(msg, action_desc, phone_override=(contact.get('phone_number') if contact else None))
 
     # 1. /start buyrug'i
     if text.startswith('/start'):

@@ -352,6 +352,10 @@
         <p>Kutilayotgan Depozitlar</p>
         <h3 style="color: var(--accent-blue);" id="statPendingDeposits">0 ta</h3>
       </div>
+      <div class="stat-card">
+        <p>Bot Foydalanuvchilari (Faol)</p>
+        <h3 style="color: #a855f7;" id="statBotUsers">0 ta</h3>
+      </div>
     </div>
 
     <!-- Navigation Tabs -->
@@ -359,6 +363,7 @@
       <button class="tab-btn active" onclick="switchSection('users')">👥 Foydalanuvchilar Boshqaruvi</button>
       <button class="tab-btn" onclick="switchSection('withdrawals')">📤 Mablag' Chiqarish Arizalari (15% Komissiya)</button>
       <button class="tab-btn" onclick="switchSection('deposits')">💳 Depozitlar Tasdiqlash</button>
+      <button class="tab-btn" onclick="switchSection('botUsers')">🤖 Bot Foydalanuvchilari</button>
       <button class="tab-btn" onclick="switchSection('packages')">🚚 VIP Flot Narx & Muddatlari</button>
       <button class="tab-btn" onclick="switchSection('cards')">🏧 To'lov Kartalari & Telegram Menejer</button>
     </div>
@@ -437,6 +442,31 @@
             </tr>
           </thead>
           <tbody id="adminDepositsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= SECTION 3B: BOT LIVE USERS ================= -->
+    <div id="secBotUsers" class="admin-card" style="display: none;">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title">🤖 Hozir Telegram Botdan Foydalanayotganlar (@bigmaz_bussines_bot)</h3>
+        <button class="btn-action" onclick="refreshAdminData()">🔄 Yangilash</button>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Ism & Username</th>
+              <th>Chat ID</th>
+              <th>Bog'langan Telefon</th>
+              <th>Oxirgi Harakati</th>
+              <th>Oxirgi Faollik Vaqti</th>
+              <th>Harakatlar Soni</th>
+              <th style="text-align: right;">Holat</th>
+            </tr>
+          </thead>
+          <tbody id="adminBotUsersTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -655,7 +685,8 @@
       config: null,
       users: [],
       withdrawals: [],
-      deposits: []
+      deposits: [],
+      botUsers: []
     };
 
     function switchSection(sec) {
@@ -665,6 +696,7 @@
       document.getElementById('secUsers').style.display = sec === 'users' ? 'block' : 'none';
       document.getElementById('secWithdrawals').style.display = sec === 'withdrawals' ? 'block' : 'none';
       document.getElementById('secDeposits').style.display = sec === 'deposits' ? 'block' : 'none';
+      document.getElementById('secBotUsers').style.display = sec === 'botUsers' ? 'block' : 'none';
       document.getElementById('secPackages').style.display = sec === 'packages' ? 'block' : 'none';
       document.getElementById('secCards').style.display = sec === 'cards' ? 'block' : 'none';
 
@@ -672,6 +704,7 @@
       if (sec === 'users') renderUsersTable();
       if (sec === 'withdrawals') renderWithdrawalsTable();
       if (sec === 'deposits') renderDepositsTable();
+      if (sec === 'botUsers') renderBotUsersTable();
       if (sec === 'packages') renderPackagesTable();
       if (sec === 'cards') loadSettingsInputs();
     }
@@ -682,22 +715,25 @@
       renderUsersTable();
       renderWithdrawalsTable();
       renderDepositsTable();
+      renderBotUsersTable();
       renderPackagesTable();
       loadSettingsInputs();
     }
 
     async function loadAllDataFromServer() {
       try {
-        const [cRes, uRes, wRes, dRes] = await Promise.all([
+        const [cRes, uRes, wRes, dRes, bRes] = await Promise.all([
           fetch('/api/config?t=' + Date.now()),
           fetch('/api/users?t=' + Date.now()),
           fetch('/api/withdrawals?t=' + Date.now()),
-          fetch('/api/deposits?t=' + Date.now())
+          fetch('/api/deposits?t=' + Date.now()),
+          fetch('/api/bot-users?t=' + Date.now())
         ]);
         if (cRes.ok) adminDb.config = await cRes.json();
         if (uRes.ok) adminDb.users = await uRes.json();
         if (wRes.ok) adminDb.withdrawals = await wRes.json();
         if (dRes.ok) adminDb.deposits = await dRes.json();
+        if (bRes.ok) adminDb.botUsers = await bRes.json();
       } catch (e) {
         console.warn("Server API fallback to localStorage:", e);
       }
@@ -806,11 +842,18 @@
       const totalBal = users.reduce((acc, u) => acc + (u.balance || 0), 0);
       document.getElementById('statTotalBalances').innerText = totalBal.toLocaleString() + " SO'M";
 
-      const pendingWds = withdrawals.filter(w => w.status === 'Kutilmoqda').length;
+      const isPendingWd = (s) => s === 'Kutilmoqda' || s === 'Tekshiruvda' || s === "To'lanmoqda";
+      const pendingWds = withdrawals.filter(w => isPendingWd(w.status)).length;
       document.getElementById('statPendingWithdrawals').innerText = pendingWds + " ta";
 
-      const pendingDeps = deposits.filter(d => d.status === 'Kutilmoqda').length;
+      const isPendingDep = (s) => s === 'Kutilmoqda' || s === 'Tekshiruvda';
+      const pendingDeps = deposits.filter(d => isPendingDep(d.status)).length;
       document.getElementById('statPendingDeposits').innerText = pendingDeps + " ta";
+
+      const botList = adminDb.botUsers || [];
+      const onlineCount = botList.filter(b => b.status === 'online').length;
+      const botStatEl = document.getElementById('statBotUsers');
+      if (botStatEl) botStatEl.innerText = `${botList.length} ta (${onlineCount} faol)`;
     }
 
     // --- USERS TABLE ---
@@ -902,9 +945,11 @@
       }
 
       const now = Date.now();
+      const isChecking = (s) => s === 'Kutilmoqda' || s === 'Tekshiruvda';
+      const isPaying = (s) => s === "To'lanmoqda";
       withdrawals.forEach((w, idx) => {
         let timeLeftText = "Muddati o'tdi";
-        if (w.status === 'Kutilmoqda') {
+        if (isChecking(w.status) || isPaying(w.status)) {
           const diffMs = w.expiresAt - now;
           if (diffMs > 0) {
             const hrs = Math.floor(diffMs / (1000 * 60 * 60));
@@ -916,13 +961,18 @@
         }
 
         let actionHtml = '<span style="color:#64748b;">Yakunlangan</span>';
-        if (w.status === 'Kutilmoqda') {
-          actionHtml = '<button class="btn-action green" onclick="approveWithdrawal(' + idx + ')">To\'landi (Tasdiqlash) ✓</button> ' +
-                       '<button class="btn-action red" style="margin-left:6px;" onclick="rejectWithdrawal(' + idx + ')">Bekor qilish (Qaytarish)</button>';
+        if (isChecking(w.status)) {
+          actionHtml = '<button class="btn-action" style="background:#38bdf8; color:#000;" onclick="markWithdrawalPaying(' + idx + ')">To\'lanmoqda ⏳</button> ' +
+                       '<button class="btn-action green" style="margin-left:4px;" onclick="approveWithdrawal(' + idx + ')">To\'landi ✓</button> ' +
+                       '<button class="btn-action red" style="margin-left:4px;" onclick="rejectWithdrawal(' + idx + ')">Bekor</button>';
+        } else if (isPaying(w.status)) {
+          actionHtml = '<button class="btn-action green" onclick="approveWithdrawal(' + idx + ')">To\'landi ✓</button> ' +
+                       '<button class="btn-action red" style="margin-left:6px;" onclick="rejectWithdrawal(' + idx + ')">Bekor</button>';
         }
 
         let statusColor = '#ef4444';
-        if (w.status === 'Kutilmoqda') statusColor = '#fbbf24';
+        if (isChecking(w.status)) statusColor = '#fbbf24';
+        else if (isPaying(w.status)) statusColor = '#38bdf8';
         else if (w.status.indexOf('To\'landi') !== -1) statusColor = '#10b981';
 
         const row = document.createElement('tr');
@@ -941,9 +991,17 @@
       });
     }
 
+    async function markWithdrawalPaying(idx) {
+      const withdrawals = getWithdrawals();
+      withdrawals[idx].status = "To'lanmoqda";
+      await saveWithdrawals(withdrawals);
+      await refreshAdminData();
+      showAdmToast("Ariza 'To'lanmoqda' holatiga o'tkazildi!");
+    }
+
     async function approveWithdrawal(idx) {
       const withdrawals = getWithdrawals();
-      withdrawals[idx].status = "To'landi (Muvaffaqiyatli)";
+      withdrawals[idx].status = "To'landi";
       await saveWithdrawals(withdrawals);
       await refreshAdminData();
       showAdmToast("To'lov tasdiqlandi!");
@@ -979,8 +1037,9 @@
       }
 
       deposits.forEach((d, idx) => {
-        let actionHtml = '<span style="color:#10b981;">Qo\'shilgan</span>';
-        if (d.status === 'Kutilmoqda') {
+        const isPending = d.status === 'Kutilmoqda' || d.status === 'Tekshiruvda';
+        let actionHtml = '<span style="color:#10b981;">To\'landi ✓</span>';
+        if (isPending) {
           actionHtml = '<button class="btn-action green" onclick="approveDeposit(' + idx + ')">Balansga Qo\'shish ✓</button>';
         }
 
@@ -990,7 +1049,7 @@
           <td><b>${d.userFio}</b><br><span style="color:#94a3b8; font-size:0.75rem;">${d.userPhone}</span></td>
           <td style="color:#10b981; font-weight:800;">+${d.amount.toLocaleString()} SO'M</td>
           <td>${d.timestamp}</td>
-          <td style="color:${d.status === 'Kutilmoqda' ? '#fbbf24' : '#10b981'}; font-weight:700;">${d.status}</td>
+          <td style="color:${isPending ? '#fbbf24' : '#10b981'}; font-weight:700;">${d.status}</td>
           <td style="text-align:right;">${actionHtml}</td>
         `;
         tbody.appendChild(row);
@@ -1000,7 +1059,7 @@
     async function approveDeposit(idx) {
       const deposits = getDeposits();
       const d = deposits[idx];
-      d.status = "Tasdiqlandi (Balansga qo'shildi)";
+      d.status = "To'landi";
 
       const users = getUsers();
       const u = users.find(user => user.phone === d.userPhone);
@@ -1012,6 +1071,42 @@
       await saveDeposits(deposits);
       await refreshAdminData();
       showAdmToast(`Foydalanuvchi hisobiga +${d.amount.toLocaleString()} SO'M qo'shildi!`);
+    }
+
+    // --- BOT ACTIVE USERS TABLE ---
+    function renderBotUsersTable() {
+      const tbody = document.getElementById('adminBotUsersTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      const list = adminDb.botUsers || [];
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:#64748b;">Hozircha botdan foydalanganlar qayd etilmagan</td></tr>';
+        return;
+      }
+
+      list.forEach(b => {
+        const fullName = [b.first_name, b.last_name].filter(Boolean).join(' ') || 'Foydalanuvchi';
+        const uname = b.username ? `@${b.username}` : '<span style="color:#64748b;">username yo\'q</span>';
+        let badge = '<span style="color:#94a3b8; font-weight:700;">⚪ Nofaol</span>';
+        if (b.status === 'online') {
+          badge = '<span style="color:#10b981; font-weight:800;">🟢 Hozir faol</span>';
+        } else if (b.status === 'today') {
+          badge = '<span style="color:#fbbf24; font-weight:700;">🟡 Bugun faol</span>';
+        }
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><b>${fullName}</b><br><span style="color:#38bdf8; font-size:0.78rem;">${uname}</span></td>
+          <td style="font-family:'JetBrains Mono'; color:#94a3b8;">${b.chat_id}</td>
+          <td style="font-family:'JetBrains Mono'; color:#10b981;">${b.phone || '<span style="color:#64748b;">Yuborilmagan</span>'}</td>
+          <td>${b.last_action || '-'}</td>
+          <td style="color:#cbd5e1;">${b.last_seen || '-'}</td>
+          <td style="font-weight:700; color:#fbbf24;">${b.total_actions || 1} ta</td>
+          <td style="text-align:right;">${badge}</td>
+        `;
+        tbody.appendChild(row);
+      });
     }
 
     // --- PACKAGES MODIFIER ---
